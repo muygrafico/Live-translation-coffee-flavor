@@ -151,6 +151,8 @@ describe('the leading', () => {
 		'routes/overlay/OverlayMoveChrome.svelte': ['1.34'],
 		// The break notice is set as a caption is, and fitted with the same measure.
 		'routes/overlay/OverlayNotice.svelte': ['1.34'],
+		// Furigana stand above the line, which needs room for them: the original under a caption.
+		'lib/RubyText.svelte': ['1.95'],
 		'lib/CaptionPreview.svelte': ['1.34'],
 		// The operator's mirror of the caption, at display size.
 		'lib/LiveTurns.svelte': ['1.3'],

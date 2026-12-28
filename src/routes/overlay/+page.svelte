@@ -140,7 +140,11 @@
 	// The original takes two of its smaller lines when the row has room for them beside two
 	// caption lines, and one otherwise: it is there to follow along, not to be read in full.
 	const originalRows = $derived(rowHeight >= 4.5 * rowFont ? 2 : 1);
-	const originalRegion = $derived(originalHeight(rowFont, originalRows));
+	// Furigana stand above the line, which takes about half as much height again.
+	const showsRuby = $derived(lines.some((line) => line.originalRuby));
+	const originalRegion = $derived(
+		Math.ceil(originalHeight(rowFont, originalRows) * (showsRuby ? 1.45 : 1))
+	);
 	// A notice is one row: as large as a single caption would be in this strip, and the strip's
 	// whole height to fit itself into.
 	const noticeHeight = $derived(Math.max(0, winH - topPadding - bottomPadding));
@@ -388,6 +392,7 @@
 												muted
 												lead=""
 												text={line.original}
+												ruby={line.originalRuby}
 												interim={false}
 												height={originalRegion}
 												fontKey={rowFont + ':' + captionFace + ':' + fontsLoaded + ':original'}

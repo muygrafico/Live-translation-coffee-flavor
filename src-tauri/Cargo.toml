@@ -91,6 +91,8 @@ crc32fast = "1.5"
 fs4 = "1.1.1"
 tempfile = "3"
 tracing = "0.1"
+# Japanese readings (furigana) for the original-speech line; the IPADIC dictionary is embedded.
+lindera = { version = "7.4.3", default-features = false, features = ["embed-ipadic"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # A second launch must reach the running instance rather than open a second capture process

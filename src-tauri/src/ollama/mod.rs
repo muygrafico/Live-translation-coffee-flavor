@@ -15,6 +15,7 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
+use crate::furigana::{self, RubySeg};
 use crate::realtime::Events;
 use crate::types::{Caption, Origin};
 
@@ -237,7 +238,7 @@ struct Sink<'a, E> {
 }
 
 impl<E: Events> Sink<'_, E> {
-    fn emit(&self, job: &Job, text: &str, final_: bool) {
+    fn emit(&self, job: &Job, text: &str, final_: bool, ruby: Option<&[RubySeg]>) {
         self.events.caption(Caption {
             turn_id: job.turn,
             text,
@@ -248,6 +249,7 @@ impl<E: Events> Sink<'_, E> {
             start_ms: job.start_ms,
             end_ms: job.end_ms,
             detected_language: None,
+            source_ruby: ruby,
         });
     }
 }
@@ -341,6 +343,7 @@ async fn run<E: Events>(
         events: &events,
         origin,
     };
+    tokio::task::spawn_blocking(furigana::warm_up);
     tokio::spawn({
         let config = config.clone();
         async move { warm_up(&config).await }
@@ -366,14 +369,16 @@ async fn run<E: Events>(
             continue;
         }
         if job.text.trim().is_empty() {
-            sink.emit(&job, "", job.final_);
+            sink.emit(&job, "", job.final_, None);
             continue;
         }
+        let ruby = furigana::annotate(&job.text);
+        let ruby = ruby.as_deref();
         if shown.0 != job.turn {
             shown = (job.turn, String::new());
         }
         // The original, at once, with whatever translation of this turn is already there.
-        sink.emit(&job, &shown.1, false);
+        sink.emit(&job, &shown.1, false, ruby);
         let began = Instant::now();
         let result = translate(
             &config,
@@ -383,7 +388,7 @@ async fn run<E: Events>(
             &mut pending,
             &cancel,
             |text| {
-                sink.emit(&job, text, false);
+                sink.emit(&job, text, false, ruby);
             },
         )
         .await;
@@ -395,14 +400,14 @@ async fn run<E: Events>(
                     "translated"
                 );
                 if job.final_ {
-                    sink.emit(&job, &text, true);
+                    sink.emit(&job, &text, true, ruby);
                     history.push_back((job.text.clone(), text));
                     if history.len() > CONTEXT_PAIRS {
                         history.pop_front();
                     }
                     shown = (0, String::new());
                 } else {
-                    sink.emit(&job, &text, false);
+                    sink.emit(&job, &text, false, ruby);
                     shown = (job.turn, text);
                 }
             }
@@ -418,7 +423,7 @@ async fn run<E: Events>(
                 }
                 // The words as they were said are better than a blank caption.
                 if job.final_ {
-                    sink.emit(&job, &job.text, true);
+                    sink.emit(&job, &job.text, true, ruby);
                 }
             }
         }

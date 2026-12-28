@@ -20,6 +20,7 @@ mod deepl;
 mod echo;
 mod errors;
 mod export;
+mod furigana;
 mod gemini;
 mod glossary;
 mod history;

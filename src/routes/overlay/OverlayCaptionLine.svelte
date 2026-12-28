@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { captionDirection } from '#lib/languages.js';
+	import RubyText from '#lib/RubyText.svelte';
+	import type { RubySeg } from '#lib/types.js';
 	import { captionReach, firstOffsetOnLine, fitCaptionTail } from '#lib/captionLayout.js';
 	let {
 		stable = false,
@@ -10,6 +12,7 @@
 		height,
 		fontKey,
 		language,
+		ruby,
 		onTrim
 	}: {
 		stable?: boolean;
@@ -21,6 +24,8 @@
 		height: number;
 		fontKey: string;
 		language: string;
+		/** The line with furigana readings, in place of `text`, for Japanese speech. */
+		ruby?: RubySeg[];
 		/** Stable reading: drop this many characters from the start of `lead`. */
 		onTrim?: (chars: number) => void;
 	} = $props();
@@ -127,6 +132,8 @@
 				{flow}
 			</p>
 		</div>
+	{:else if ruby}
+		<p class={['line', 'muted']} lang="ja"><RubyText segments={ruby} /></p>
 	{:else}
 		<!-- prettier-ignore -->
 		<p class={['line', !interim && 'final', muted && 'muted']} lang={language}>{#if prefix}<span class="lead">{prefix}</span>{' '}{/if}{live}{#if interim && fitted}<span class="caret"></span>{/if}</p>

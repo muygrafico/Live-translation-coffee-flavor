@@ -383,6 +383,7 @@ pub(super) async fn drive<E: LocalEvents>(
                     start_ms: said.start_ms,
                     end_ms: said.end_ms,
                     detected_language: None,
+                    source_ruby: None,
                 });
             },
             &mut || progress(&worker_app, origin, &worker_spool),

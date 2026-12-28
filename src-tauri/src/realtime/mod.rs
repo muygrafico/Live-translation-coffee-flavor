@@ -781,6 +781,7 @@ pub fn emit_caption(events: &impl Events, origin: Origin, acc: &mut TurnAccumula
         start_ms,
         end_ms,
         detected_language: acc.detected_language.as_deref(),
+        source_ruby: None,
     });
 }
 

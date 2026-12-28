@@ -392,6 +392,13 @@ export interface OfRun {
 	run: number;
 }
 
+/** One run of Japanese speech with its reading, for furigana: `reading` is hiragana, and is
+ *  absent for runs with no kanji. Mirrors `furigana::RubySeg`. */
+export interface RubySeg {
+	base: string;
+	reading?: string;
+}
+
 /** A caption update streamed from the active translation or subtitle session. */
 export interface Caption {
 	/** Monotonic id for the current utterance of this origin; a new turn increments it.
@@ -401,6 +408,8 @@ export interface Caption {
 	text: string;
 	/** The recognised source-language text, for the operator monitor only. */
 	sourceText: string;
+	/** `sourceText` split into runs with hiragana readings, for Japanese speech. */
+	sourceRuby?: RubySeg[];
 	/** True once the turn is complete; until then it's an interim caption. */
 	final: boolean;
 	/** Which source produced it, when running both streams. */

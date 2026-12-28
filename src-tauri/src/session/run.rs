@@ -234,6 +234,7 @@ mod tests {
             start_ms: 1_000,
             end_ms: 2_000,
             detected_language: None,
+            source_ruby: None,
         };
         assert_eq!(
             sent(run.mark(&caption)),

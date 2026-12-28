@@ -492,6 +492,10 @@ pub struct Caption<'a> {
     /// `"ar"` from Gemini Transcribe's `languageCode`), omitted when unknown.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detected_language: Option<&'a str>,
+    /// `source_text` split into runs, with a hiragana reading on those that hold kanji, for
+    /// Japanese speech shown under a translation (`furigana.rs`). Omitted for other languages.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_ruby: Option<&'a [crate::furigana::RubySeg]>,
 }
 
 /// Incremental real billing usage reported by a cloud provider (`usage.prompt_audio_seconds`
