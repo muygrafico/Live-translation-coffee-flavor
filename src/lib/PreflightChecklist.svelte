@@ -6,6 +6,7 @@
 	import PageLink from './PageLink.svelte';
 	import { formatDay, localeTag, t } from './i18n';
 	import { tick } from 'svelte';
+	import { api, isTauri } from './tauri';
 	import { options, overlayPlaced, statusMessage, whisperModels } from './stores';
 	import { PROVIDER_META, isLocalWhisper, providerRequiresKey, rateText } from './providers';
 	import { runStreams } from './billing';
@@ -53,6 +54,26 @@
 	const whisperModel = $derived($whisperModels.find((m) => m.id === whisperModelId));
 	const whisperInstalled = $derived(!!whisperModel?.installed);
 	const whisperBusy = $derived($whisperModelBusy || $whisperDownloading);
+	// Whisper + Ollama also needs Ollama running with the chosen model: asked once the row is
+	// shown, and again when the model changes. Until it answers the row does not complain.
+	let ollama = $state<{ running: boolean; models: string[] } | null>(null);
+	const usesOllama = $derived($options.provider === 'whisper-ollama');
+	$effect(() => {
+		void $options.ollamaModel;
+		if (!usesOllama || browserMode || !isTauri()) return;
+		api
+			.ollamaModels()
+			.then((answer) => (ollama = answer))
+			.catch(() => (ollama = { running: false, models: [] }));
+	});
+	const ollamaProblem = $derived.by(() => {
+		if (!usesOllama || !ollama) return '';
+		if (!ollama.running) return $t.whisper.ollamaOffline;
+		const chosen = $options.ollamaModel;
+		if (!ollama.models.length || (chosen && !ollama.models.includes(chosen)))
+			return $t.whisper.ollamaNone;
+		return '';
+	});
 	const whisperDescId = $props.id();
 	let whisperAction = $state<HTMLElement | null>(null);
 	$effect(() => (localWhisper && !browserMode ? watchWhisperModels() : undefined));
@@ -154,16 +175,20 @@
 		<!-- Not a live region: the model step's status says missing, downloading and ready
 		     once each, and a second region here would say each twice. -->
 		<ChecklistRow
-			status={whisperInstalled ? 'ok' : 'wait'}
+			status={whisperInstalled && !ollamaProblem ? 'ok' : 'wait'}
 			title={whisperTitle}
 			descId={whisperDescId}
-			desc={whisperInstalled
-				? $t.whisper.ready
-				: whisperModel?.downloading
-					? $t.whisper.downloading
-					: $t.whisper.missing}
-			tag={whisperInstalled ? '' : $t.preflight.required}
-			warn={!whisperInstalled && !whisperModel?.downloading}
+			desc={whisperInstalled && ollamaProblem
+				? ollamaProblem
+				: whisperInstalled
+					? usesOllama
+						? $t.whisper.ollamaReady
+						: $t.whisper.ready
+					: whisperModel?.downloading
+						? $t.whisper.downloading
+						: $t.whisper.missing}
+			tag={whisperInstalled && !ollamaProblem ? '' : $t.preflight.required}
+			warn={(!whisperInstalled && !whisperModel?.downloading) || !!ollamaProblem}
 		>
 			{#snippet action()}
 				<div class="whisper-action" bind:this={whisperAction}>

@@ -298,6 +298,7 @@ export const fr: Messages = {
 		translateTitle: 'Traduction locale vers l’anglais',
 		ollamaTitle: 'Traduction locale avec Ollama',
 		ollamaModel: 'Modèle Ollama',
+		ollamaReady: 'Modèle Whisper installé et modèle Ollama prêt à traduire.',
 		ollamaNote: 'Installez Ollama, puis téléchargez un modèle. Ceux de cet ordinateur sont listés.',
 		ollamaOffline:
 			'Ollama n’est pas lancé. Démarrez l’application Ollama ou exécutez `ollama serve`, puis choisissez Actualiser.',

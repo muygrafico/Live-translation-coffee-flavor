@@ -322,6 +322,7 @@ export const en = {
 		translateTitle: 'Local translation into English',
 		ollamaTitle: 'Local translation with Ollama',
 		ollamaModel: 'Ollama model',
+		ollamaReady: 'Whisper model installed and an Ollama model ready to translate.',
 		ollamaNote: 'Install Ollama, then pull a model. The ones on this computer are listed.',
 		ollamaOffline:
 			'Ollama is not running. Start the Ollama app or run `ollama serve`, then choose Refresh.',

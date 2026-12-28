@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
 	models: vi.fn(),
 	download: vi.fn(),
 	cancel: vi.fn(),
-	hasApiKey: vi.fn()
+	hasApiKey: vi.fn(),
+	ollamaModels: vi.fn()
 }));
 vi.mock('./tauri', () => ({
 	isTauri: () => true,
@@ -24,7 +25,8 @@ vi.mock('./tauri', () => ({
 		whisperModels: mocks.models,
 		downloadWhisperModel: mocks.download,
 		cancelWhisperDownload: mocks.cancel,
-		hasApiKey: mocks.hasApiKey
+		hasApiKey: mocks.hasApiKey,
+		ollamaModels: mocks.ollamaModels
 	}
 }));
 
@@ -277,5 +279,36 @@ describe('the Whisper row on a first run', () => {
 		});
 		const download = await waitFor(() => view.getByRole('button', { name: /^Download Base/ }));
 		expect(download).toBeDisabled();
+	});
+});
+
+describe('the Whisper + Ollama row', () => {
+	const setup: Partial<StartOptions> = {
+		mode: 'translate',
+		provider: 'whisper-ollama',
+		ollamaModel: 'qwen3.5:9b'
+	};
+	const ollamaRow = (view: ReturnType<typeof mount>) => row(view, 'Local translation with Ollama');
+
+	it('says what is wrong with Ollama, not that the model is ready for transcription', async () => {
+		mocks.models.mockResolvedValue([{ ...BASE, installed: true }]);
+		mocks.ollamaModels.mockResolvedValue({ running: false, models: [] });
+		const view = mount(setup);
+		await waitFor(() => expect(ollamaRow(view)).toHaveTextContent('Ollama is not running'));
+		expect(ollamaRow(view)).not.toHaveTextContent('offline transcription');
+	});
+
+	it('says the chosen model is missing from Ollama', async () => {
+		mocks.models.mockResolvedValue([{ ...BASE, installed: true }]);
+		mocks.ollamaModels.mockResolvedValue({ running: true, models: ['other:1b'] });
+		const view = mount(setup);
+		await waitFor(() => expect(ollamaRow(view)).toHaveTextContent('no model that can translate'));
+	});
+
+	it('is ready when Whisper and the chosen Ollama model are there', async () => {
+		mocks.models.mockResolvedValue([{ ...BASE, installed: true }]);
+		mocks.ollamaModels.mockResolvedValue({ running: true, models: ['qwen3.5:9b'] });
+		const view = mount(setup);
+		await waitFor(() => expect(ollamaRow(view)).toHaveTextContent('Ollama model ready'));
 	});
 });

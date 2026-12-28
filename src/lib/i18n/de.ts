@@ -292,6 +292,7 @@ export const de: Messages = {
 		translateTitle: 'Lokale Übersetzung ins Englische',
 		ollamaTitle: 'Lokale Übersetzung mit Ollama',
 		ollamaModel: 'Ollama-Modell',
+		ollamaReady: 'Whisper-Modell installiert und Ollama-Modell zum Übersetzen bereit.',
 		ollamaNote:
 			'Installieren Sie Ollama und laden Sie ein Modell. Die Modelle auf diesem Computer werden aufgelistet.',
 		ollamaOffline:
