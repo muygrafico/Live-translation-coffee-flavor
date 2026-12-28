@@ -1433,6 +1433,8 @@ export const de: Messages = {
 		deeplNoKey: 'Speichern Sie zuerst Ihren DeepL-API-Schlüssel: Die Listen kommen aus Ihrem Konto',
 		providerStopped: 'Der Anbieter hat die Sitzung beendet',
 		providerReconnecting: 'Die Verbindung wurde unterbrochen; Neuverbindung läuft',
+		translationFailed:
+			'Die Übersetzung durch das lokale Modell ist fehlgeschlagen; der Originaltext wird angezeigt',
 		zoomLink:
 			'Dies ist kein Zoom-Untertitel-Link. Wählen Sie im Meeting Manuellen Untertitler einrichten und kopieren Sie das API-Token erneut',
 		zoomRefused:

@@ -151,6 +151,9 @@ pub mod id {
     pub const PROVIDER_REJECTED: &str = "error.providerRejected";
     /// The provider ended the session and said why.
     pub const PROVIDER_STOPPED: &str = "error.providerStopped";
+    /// The model on this computer (Ollama) could not translate a caption, so the words as they
+    /// were said are shown instead. The detail is the model's own message.
+    pub const TRANSLATION_FAILED: &str = "error.translationFailed";
     /// The stream dropped and is being retried.
     pub const PROVIDER_RECONNECTING: &str = "error.providerReconnecting";
     /// The pasted text is not a Zoom caption URL. The detail names the rule it failed, never

@@ -15,9 +15,10 @@ use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
+use crate::errors::{AppError, id};
 use crate::furigana::{self, RubySeg};
 use crate::realtime::Events;
-use crate::types::{Caption, Origin};
+use crate::types::{Caption, Origin, SessionState, StatusUpdate};
 
 pub const DEFAULT_MODEL: &str = "qwen2.5:7b";
 pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
@@ -425,6 +426,13 @@ async fn run<E: Events>(
                 if !warned {
                     tracing::warn!(%error, "translation by Ollama failed");
                     warned = true;
+                    // Say so on the status line: captions that stay in the spoken language
+                    // look like a working translator that has nothing to translate.
+                    events.status(StatusUpdate::source(
+                        origin,
+                        SessionState::Running,
+                        Some(AppError::with(id::TRANSLATION_FAILED, &error)),
+                    ));
                 }
                 // The words as they were said are better than a blank caption.
                 if job.final_ {
@@ -575,10 +583,17 @@ mod tests {
         .unwrap();
         drop(jobs);
         worker.await.unwrap();
-        assert_eq!(
-            unread(&mut reports).last().unwrap().line(),
-            Some("こんにちは")
-        );
+        let reported = unread(&mut reports);
+        assert_eq!(reported.last().unwrap().line(), Some("こんにちは"));
+        // And the operator is told, once, that the words are not translated.
+        let told: Vec<_> = reported
+            .iter()
+            .filter(|report| {
+                matches!(&report.event, Event::Status(SessionState::Running, Some(id))
+                    if *id == crate::errors::id::TRANSLATION_FAILED)
+            })
+            .collect();
+        assert_eq!(told.len(), 1);
     }
 
     #[test]

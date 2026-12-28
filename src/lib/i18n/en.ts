@@ -1527,6 +1527,7 @@ export const en = {
 		deeplNoKey: 'Save your DeepL API key first: the lists come from your account',
 		providerStopped: 'The provider ended the session',
 		providerReconnecting: 'The connection dropped; reconnecting',
+		translationFailed: 'Translation by the local model failed; showing the original words',
 		zoomLink:
 			'This is not a Zoom caption link. In the meeting, choose Set up manual captioner and copy the API token again',
 		zoomRefused:

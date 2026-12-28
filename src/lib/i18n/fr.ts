@@ -1443,6 +1443,8 @@ export const fr: Messages = {
 		deeplNoKey: 'Enregistrez d’abord votre clé API DeepL : les listes viennent de votre compte',
 		providerStopped: 'Le fournisseur a mis fin à la session',
 		providerReconnecting: 'La connexion a été perdue ; reconnexion en cours',
+		translationFailed:
+			'La traduction par le modèle local a échoué ; les paroles d’origine sont affichées',
 		zoomLink:
 			'Ce n’est pas un lien de sous-titrage Zoom. Pendant la réunion, choisissez Configurer le sous-titreur manuel et copiez de nouveau le jeton d’API',
 		zoomRefused:
