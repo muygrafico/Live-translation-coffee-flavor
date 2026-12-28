@@ -219,6 +219,9 @@ pub fn run() {
             show_operator_window(app);
         }))
     };
+    // After the single-instance plugin, which has to come first. A test build only.
+    #[cfg(feature = "e2e")]
+    let builder = builder.plugin(tauri_plugin_webdriver::init());
     let model_cache = whisper::ModelCache::default();
     builder
         .manage(SessionManager::new(model_cache.clone()))

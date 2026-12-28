@@ -48,3 +48,6 @@ src-tauri/macos/embedded.provisionprofile
 # and scripts/build-transcribe-helper.mjs for a release build, and the tauri.windows.conf.json scripts/bundle-msix.mjs lays in while it runs.
 src-tauri/binaries/
 src-tauri/tauri.windows.conf.json
+
+# Speech the macOS e2e suite generates (scripts/make-test-audio.sh)
+e2e/mac/audio/

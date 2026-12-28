@@ -44,8 +44,21 @@ fn gap_samples() -> usize {
     FIXTURE_RATE as usize * REPEAT_GAP_MS / 1000
 }
 
-/// Where the fixture for `language` lives in the installed app.
+/// The recording a test build plays in place of the bundled one: the file `value`, the
+/// environment's `LIVE_TRANSLATION_TEST_AUDIO`, names. Nothing when it is unset or empty.
+#[cfg(any(feature = "e2e", test))]
+fn override_path(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|path| !path.is_empty()).map(PathBuf::from)
+}
+
+/// Where the fixture for `language` lives in the installed app. A test build (`e2e`) plays the
+/// WAV that `LIVE_TRANSLATION_TEST_AUDIO` names, whatever the language: that is how a test puts
+/// its own speech, in any language, through the real pipeline.
 fn fixture_path(app: &AppHandle, language: DemoLanguage) -> Result<PathBuf> {
+    #[cfg(feature = "e2e")]
+    if let Some(path) = override_path(std::env::var_os("LIVE_TRANSLATION_TEST_AUDIO")) {
+        return Ok(path);
+    }
     let file = language.fixture_file();
     app.path()
         .resolve(
@@ -279,6 +292,22 @@ pub async fn run_rehearsal(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_test_recording_is_named_by_the_environment_and_only_when_it_is_set() {
+        assert_eq!(override_path(None), None);
+        assert_eq!(override_path(Some("".into())), None);
+        assert_eq!(
+            override_path(Some("/tmp/ja.wav".into())),
+            Some(PathBuf::from("/tmp/ja.wav"))
+        );
+    }
+
+    #[test]
+    fn a_test_recording_that_is_missing_is_named_in_the_error() {
+        let error = load_fixture(Path::new("/nonexistent/ja.wav")).unwrap_err();
+        assert!(error.to_string().contains("/nonexistent/ja.wav"), "{error}");
+    }
 
     /// Build a minimal RIFF/WAVE buffer, including the 18-byte `fmt ` chunk the synthesizer
     /// writes, so the parser is tested against the shape it actually meets.
