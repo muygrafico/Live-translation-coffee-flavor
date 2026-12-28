@@ -133,7 +133,12 @@ async fn writes_text(url: &str, model: &str) -> bool {
     let Ok(bytes) = response.bytes().await else {
         return true;
     };
-    let shown: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+    can_write_text(&serde_json::from_slice(&bytes).unwrap_or_default())
+}
+
+/// Whether what `/api/show` says of a model lets it write text: it lists `completion` among its
+/// capabilities, or does not list capabilities at all (an older Ollama).
+fn can_write_text(shown: &Value) -> bool {
     shown["capabilities"]
         .as_array()
         .is_none_or(|caps| caps.iter().any(|c| c == "completion"))
@@ -574,6 +579,212 @@ mod tests {
             unread(&mut reports).last().unwrap().line(),
             Some("こんにちは")
         );
+    }
+
+    #[test]
+    fn only_a_model_that_completes_text_translates() {
+        assert!(can_write_text(
+            &json!({ "capabilities": ["completion", "tools"] })
+        ));
+        assert!(can_write_text(
+            &json!({ "capabilities": ["completion", "vision"] })
+        ));
+        assert!(!can_write_text(&json!({ "capabilities": ["embedding"] })));
+        assert!(!can_write_text(&json!({ "capabilities": [] })));
+        // An Ollama that does not say what a model can do gets the benefit of the doubt, and so
+        // does an answer that is not what was asked for.
+        assert!(can_write_text(&json!({ "details": {} })));
+        assert!(can_write_text(&Value::Null));
+    }
+
+    /// A loopback Ollama that streams `T:<text>` one word-sized line at a time, `pause` apart,
+    /// and keeps what it was asked to translate, in order.
+    async fn serve_slowly(
+        pause: Duration,
+    ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let log = asked.clone();
+        tokio::spawn(async move {
+            loop {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
+                let log = log.clone();
+                tokio::spawn(async move {
+                    let mut request = vec![0u8; 16_384];
+                    let n = socket.read(&mut request).await.unwrap_or(0);
+                    let text = String::from_utf8_lossy(&request[..n]).to_string();
+                    if !text.contains("/api/chat") {
+                        let _ = socket
+                            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+                            .await;
+                        return;
+                    }
+                    let body: Value = text
+                        .split_once("\r\n\r\n")
+                        .and_then(|(_, body)| serde_json::from_str(body).ok())
+                        .unwrap_or_default();
+                    let said = body["messages"]
+                        .as_array()
+                        .and_then(|m| m.last())
+                        .and_then(|m| m["content"].as_str())
+                        .unwrap_or_default()
+                        .to_owned();
+                    log.lock().unwrap().push(said.clone());
+                    let head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n";
+                    if socket.write_all(head.as_bytes()).await.is_err() {
+                        return;
+                    }
+                    let lines = [
+                        json!({ "message": { "content": "T:" }, "done": false }),
+                        json!({ "message": { "content": said }, "done": false }),
+                        json!({ "message": { "content": "" }, "done": true }),
+                    ];
+                    for line in lines {
+                        tokio::time::sleep(pause).await;
+                        let data = format!("{line}\n");
+                        let chunk = format!("{:x}\r\n{data}\r\n", data.len());
+                        if socket.write_all(chunk.as_bytes()).await.is_err() {
+                            return;
+                        }
+                    }
+                    let _ = socket.write_all(b"0\r\n\r\n").await;
+                });
+            }
+        });
+        (url, asked)
+    }
+
+    fn job(turn: u64, text: &str, final_: bool) -> Job {
+        Job {
+            turn,
+            text: text.into(),
+            start_ms: 0,
+            end_ms: 1_000,
+            final_,
+        }
+    }
+
+    /// Wait until `condition` holds, or fail after a few seconds.
+    async fn until(mut condition: impl FnMut() -> bool) {
+        for _ in 0..300 {
+            if condition() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("it did not happen in time");
+    }
+
+    #[tokio::test]
+    async fn a_newer_caption_takes_over_from_a_preview_being_translated() {
+        let (url, asked) = serve_slowly(Duration::from_millis(80)).await;
+        let (events, mut reports) = recorder();
+        let (jobs, worker) = spawn(
+            events,
+            Origin::Microphone,
+            config(url),
+            CancellationToken::new(),
+        );
+        jobs.send(job(1, "first", false)).unwrap();
+        // The model is working on it when the next words of the turn arrive.
+        until(|| asked.lock().unwrap().iter().any(|a| a == "first")).await;
+        jobs.send(job(1, "second", true)).unwrap();
+        drop(jobs);
+        worker.await.unwrap();
+        let reports = unread(&mut reports);
+        let last = reports.last().unwrap();
+        assert_eq!((last.turn_id, last.line()), (1, Some("T:second")));
+        // Once the newer words are shown, the older ones never come back.
+        let second_at = reports
+            .iter()
+            .position(|r| r.source_text == "second")
+            .unwrap();
+        assert!(
+            reports[second_at..]
+                .iter()
+                .all(|r| r.source_text == "second")
+        );
+        // The model was stopped on the old words: not even a part of their translation shows.
+        assert!(reports.iter().all(|r| !matches!(
+            &r.event,
+            Event::Caption { text, .. } if text == "T:first"
+        )));
+    }
+
+    #[tokio::test]
+    async fn a_preview_already_replaced_in_the_queue_is_not_translated() {
+        let (url, asked) = serve_slowly(Duration::from_millis(5)).await;
+        let (events, mut reports) = recorder();
+        let (jobs, worker) = spawn(
+            events,
+            Origin::Microphone,
+            config(url),
+            CancellationToken::new(),
+        );
+        for text in ["a", "ab", "abc"] {
+            jobs.send(job(4, text, false)).unwrap();
+        }
+        jobs.send(job(4, "abc", true)).unwrap();
+        drop(jobs);
+        worker.await.unwrap();
+        // Only the words that stood at the end were asked for, once for the preview and once for
+        // the final at most; the earlier previews were out of date before they were read.
+        assert!(
+            asked.lock().unwrap().iter().all(|a| a == "abc"),
+            "{:?}",
+            asked.lock().unwrap()
+        );
+        assert_eq!(unread(&mut reports).last().unwrap().line(), Some("T:abc"));
+    }
+
+    #[tokio::test]
+    async fn a_final_caption_is_translated_even_while_newer_ones_wait() {
+        let (url, _) = serve_slowly(Duration::from_millis(40)).await;
+        let (events, mut reports) = recorder();
+        let (jobs, worker) = spawn(
+            events,
+            Origin::Microphone,
+            config(url),
+            CancellationToken::new(),
+        );
+        jobs.send(job(1, "one", true)).unwrap();
+        jobs.send(job(2, "two", false)).unwrap();
+        jobs.send(job(2, "two!", true)).unwrap();
+        jobs.send(job(3, "three", true)).unwrap();
+        drop(jobs);
+        worker.await.unwrap();
+        let finals: Vec<_> = unread(&mut reports)
+            .into_iter()
+            .filter_map(|r| Some((r.turn_id, r.line()?.to_owned())))
+            .collect();
+        assert_eq!(
+            finals,
+            [
+                (1, "T:one".to_owned()),
+                (2, "T:two!".to_owned()),
+                (3, "T:three".to_owned())
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn cancelling_ends_the_worker_without_waiting_for_the_model() {
+        let (url, asked) = serve_slowly(Duration::from_secs(30)).await;
+        let (events, mut reports) = recorder();
+        let cancel = CancellationToken::new();
+        let (jobs, worker) = spawn(events, Origin::Microphone, config(url), cancel.clone());
+        jobs.send(job(1, "slow", true)).unwrap();
+        until(|| !asked.lock().unwrap().is_empty()).await;
+        cancel.cancel();
+        tokio::time::timeout(Duration::from_secs(2), worker)
+            .await
+            .expect("the worker waited for the model")
+            .unwrap();
+        assert!(unread(&mut reports).iter().all(|r| r.line().is_none()));
+        drop(jobs);
     }
 
     /// Against a real Ollama: `OLLAMA_MODEL=qwen3.5:9b cargo test live_ollama -- --ignored --nocapture`.
