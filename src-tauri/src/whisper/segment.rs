@@ -23,6 +23,11 @@ const FULL: usize = 18 * RATE;
 /// The same for a live source, whose captions should follow soon: the last words of a sentence that
 /// ended before this wait for the next window.
 const LIVE_FULL: usize = 6 * RATE;
+/// A quick live source (translated by a model on this computer, whose captions should follow
+/// within seconds) cuts at half those lengths. Whisper still encodes a whole frame for each
+/// window, so this spends more computing for less waiting.
+const QUICK_WINDOW: usize = 5 * RATE;
+const QUICK_FULL: usize = 3 * RATE;
 /// Someone else may begin to speak after a pause this long, in another language. A second, less
 /// what speech detection adds to the speech on either side of it (`vad::MARGIN`).
 const TURN: usize = RATE * 6 / 10;
@@ -109,6 +114,7 @@ pub struct Segmenter<'a> {
     silent: usize,
     speech: bool,
     long: bool,
+    quick: bool,
     pauses: Option<AtPauses<'a>>,
     /// For a live source, looked for once a window is full.
     find: Option<FindPauses<'a>>,
@@ -136,6 +142,11 @@ impl<'a> Segmenter<'a> {
             find: Some(find),
             ..Self::default()
         }
+    }
+
+    /// Cut live windows short; see `QUICK_WINDOW`.
+    pub fn set_quick(&mut self, quick: bool) {
+        self.quick = quick;
     }
 
     /// Cut long windows while inference is behind; see `LONG_WINDOW`.
@@ -200,6 +211,8 @@ impl<'a> Segmenter<'a> {
         // their number that counts, so there a pause only ends one that is half full.
         let (window, least, full) = if self.long {
             (LONG_WINDOW, LONG_WINDOW / 2, FULL)
+        } else if self.quick {
+            (QUICK_WINDOW, RATE, QUICK_FULL)
         } else {
             (WINDOW, RATE, LIVE_FULL)
         };

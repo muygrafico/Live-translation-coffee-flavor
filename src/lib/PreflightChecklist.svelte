@@ -40,7 +40,11 @@
 	const localWhisper = $derived(isLocalWhisper($options.provider));
 	const meta = $derived(PROVIDER_META[$options.provider]);
 	const whisperTitle = $derived(
-		$options.provider === 'whisper-translate' ? $t.whisper.translateTitle : $t.whisper.title
+		$options.provider === 'whisper-translate'
+			? $t.whisper.translateTitle
+			: $options.provider === 'whisper-ollama'
+				? $t.whisper.ollamaTitle
+				: $t.whisper.title
 	);
 
 	// The row that says a model is missing offers the download itself, through the controller the

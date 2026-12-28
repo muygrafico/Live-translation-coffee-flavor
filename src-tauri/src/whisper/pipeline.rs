@@ -126,6 +126,8 @@ pub struct LocalSession {
     pub pause: PauseRx,
     /// The source's turn ids, which continue from the engine it had before.
     pub turns: TurnCounter,
+    /// Translate each caption with a model on this computer (`WhisperOllama`).
+    pub translator: Option<crate::ollama::Config>,
 }
 
 pub async fn run(config: LocalSession) {
@@ -147,11 +149,19 @@ pub async fn run(config: LocalSession) {
         failure,
         pause,
         turns,
+        translator,
     } = config;
     let app = run.app.clone();
+    let quick_windows = translator.is_some();
+    let translator = translator.map(|config| {
+        let (jobs, worker) = crate::ollama::spawn(run.clone(), origin, config, abort.clone());
+        Translator { jobs, worker }
+    });
     let _ = app.emit(events::WHISPER_ENGINE, model.engine());
     let pipeline = Pipeline {
-        engine: if translate {
+        engine: if translator.is_some() {
+            Provider::WhisperOllama
+        } else if translate {
             Provider::WhisperTranslate
         } else {
             Provider::Whisper
@@ -165,6 +175,7 @@ pub async fn run(config: LocalSession) {
         abandoned,
         failure,
         pause,
+        translator,
     };
     drive(pipeline, move |spool, abort, emit, report| {
         transcribe(
@@ -177,6 +188,7 @@ pub async fn run(config: LocalSession) {
                 previews,
                 threads,
                 turns,
+                quick: quick_windows,
             },
             spool,
             abort,
@@ -218,6 +230,15 @@ pub(super) struct Pipeline<E> {
     pub(super) abandoned: CancellationToken,
     pub(super) failure: Arc<Mutex<Option<AppError>>>,
     pub(super) pause: PauseRx,
+    /// Where captions go to be translated, in place of the windows, when a model on this
+    /// computer translates them.
+    pub(super) translator: Option<Translator>,
+}
+
+/// The worker that translates a source's captions, and the way to give it work.
+pub(super) struct Translator {
+    pub(super) jobs: tokio::sync::mpsc::UnboundedSender<crate::ollama::Job>,
+    pub(super) worker: tokio::task::JoinHandle<()>,
 }
 
 /// One caption from the inference, its times in the session's milliseconds. One that is not final
@@ -255,7 +276,12 @@ pub(super) async fn drive<E: LocalEvents>(
         abandoned,
         failure,
         pause,
+        translator,
     } = pipeline;
+    let (translate_jobs, translate_worker) = match translator {
+        Some(Translator { jobs, worker }) => (Some(jobs), Some(worker)),
+        None => (None, None),
+    };
     {
         // Reported under the pause's read lock, so a pause sent meanwhile is reported after
         // this, by `SessionManager::set_paused`, and is the status that stands.
@@ -335,6 +361,16 @@ pub(super) async fn drive<E: LocalEvents>(
             &worker_spool,
             &worker_abort,
             &mut |said| {
+                if let Some(jobs) = &translate_jobs {
+                    let _ = jobs.send(crate::ollama::Job {
+                        turn: said.turn,
+                        text: said.text.to_owned(),
+                        start_ms: said.start_ms,
+                        end_ms: said.end_ms,
+                        final_: said.final_,
+                    });
+                    return;
+                }
                 worker_app.caption(Caption {
                     turn_id: said.turn,
                     text: said.text,
@@ -353,6 +389,11 @@ pub(super) async fn drive<E: LocalEvents>(
         )
     });
     let (ingested, inferred) = tokio::join!(ingestion, inference);
+    // The inference has ended and dropped its end of the jobs: what is left is captioned before
+    // the source is said to be idle.
+    if let Some(worker) = translate_worker {
+        let _ = worker.await;
+    }
     let result = ingested
         .context("Local audio writer stopped unexpectedly")
         .and_then(|r| r)
@@ -411,6 +452,8 @@ pub(super) struct Task<'a> {
     pub(super) threads: Option<i32>,
     /// Where the lines' turn ids come from.
     pub(super) turns: TurnCounter,
+    /// Cut a live source's windows short (see `segment::QUICK_WINDOW`).
+    pub(super) quick: bool,
 }
 
 /// How a source's audio comes, and so how it is cut into windows.
@@ -421,6 +464,8 @@ pub(super) enum Pace<'a> {
     Live {
         idle: Duration,
         find: FindPauses<'a>,
+        /// Shorter windows, for the first words sooner.
+        quick: bool,
     },
     /// From a recording, as fast as it is transcribed: in long windows that end where nobody
     /// speaks. Nothing that holds the reading up, the operator's Pause or a slow disk, ends one.
@@ -449,6 +494,7 @@ pub(super) fn transcribe(
         Pace::Live {
             idle: IDLE,
             find: &find,
+            quick: task.quick,
         }
     };
     pump(spool, abort, pace, captioner)
@@ -731,7 +777,11 @@ pub(super) fn pump(
     mut listener: impl Listener,
 ) -> Result<()> {
     let (mut segmenter, idle, recording) = match pace {
-        Pace::Live { idle, find } => (Segmenter::live(find), idle, false),
+        Pace::Live { idle, find, quick } => {
+            let mut segmenter = Segmenter::live(find);
+            segmenter.set_quick(quick);
+            (segmenter, idle, false)
+        }
         Pace::Recording(pauses) => (Segmenter::at_pauses(pauses), IDLE, true),
     };
     while !abort.is_cancelled() {
@@ -1099,6 +1149,7 @@ mod tests {
         let live = Pace::Live {
             idle: Duration::from_secs(5),
             find: &|_| Vec::new(),
+            quick: false,
         };
         let abort = CancellationToken::new();
         let spool = Spool::new().unwrap();

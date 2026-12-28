@@ -29,6 +29,7 @@ mod lifecycle;
 mod links;
 mod log_file;
 mod mistral;
+mod ollama;
 mod ondevice;
 mod openai;
 mod overlay;
@@ -250,6 +251,7 @@ pub fn run() {
             commands::test_whisper_model,
             commands::stop_whisper_test,
             commands::choose_recording,
+            commands::ollama_models,
             commands::start_session,
             commands::stop_session,
             commands::current_run,

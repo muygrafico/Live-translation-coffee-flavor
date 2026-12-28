@@ -31,6 +31,7 @@ pub const COMMANDS: &[&str] = &[
     "test_whisper_model",
     "stop_whisper_test",
     "choose_recording",
+    "ollama_models",
     "start_session",
     "stop_session",
     "current_run",

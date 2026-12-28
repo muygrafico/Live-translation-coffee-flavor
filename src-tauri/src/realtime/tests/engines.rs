@@ -118,7 +118,10 @@ async fn connect(provider: Provider) -> Connected {
             };
             run(provider, config.into_client(), listener, SESSION_UPDATED).await
         }
-        Provider::OnDevice | Provider::Whisper | Provider::WhisperTranslate => {
+        Provider::OnDevice
+        | Provider::Whisper
+        | Provider::WhisperTranslate
+        | Provider::WhisperOllama => {
             panic!("{provider:?} opens no connection")
         }
     }
@@ -273,7 +276,10 @@ async fn every_engine_is_told_that_the_audio_stopped() {
                 until: 3_400,
                 sent: Sent::Silence(3_000),
             },
-            Provider::OnDevice | Provider::Whisper | Provider::WhisperTranslate => continue,
+            Provider::OnDevice
+            | Provider::Whisper
+            | Provider::WhisperTranslate
+            | Provider::WhisperOllama => continue,
         };
         let mut engine = connect(provider).await;
         for spell in ["first", "second"] {
@@ -354,7 +360,10 @@ fn hears(provider: Provider, line: &str, words: &str) -> String {
         Provider::DeepL => format!(
             r#"{{"target_transcript_update":{{"concluded":[],"tentative":[{{"text":"{line}{words}","start_time":0,"end_time":1000}}]}}}}"#
         ),
-        Provider::OnDevice | Provider::Whisper | Provider::WhisperTranslate => {
+        Provider::OnDevice
+        | Provider::Whisper
+        | Provider::WhisperTranslate
+        | Provider::WhisperOllama => {
             panic!("{provider:?} has no server")
         }
     }

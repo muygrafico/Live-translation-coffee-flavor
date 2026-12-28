@@ -10,3 +10,9 @@ pub(crate) fn builder() -> reqwest::ClientBuilder {
     let client = client.no_proxy();
     client
 }
+
+/// Plain HTTP to a program on this computer (Ollama), never through a proxy. `builder` stays
+/// HTTPS-only: callers of this one must only ever be given a loopback address.
+pub(crate) fn loopback() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().no_proxy()
+}

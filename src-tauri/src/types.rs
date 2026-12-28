@@ -130,6 +130,10 @@ pub enum Provider {
     /// serves the other mode, so `can_translate` stays a plain function of the provider.
     #[serde(rename = "whisper-translate")]
     WhisperTranslate,
+    /// Local Whisper transcribes in the spoken language; a local Ollama model translates each
+    /// caption into any target language. No key, no cloud; the original stays as `source_text`.
+    #[serde(rename = "whisper-ollama")]
+    WhisperOllama,
 }
 
 impl Provider {
@@ -145,7 +149,8 @@ impl Provider {
             | Provider::Qwen
             | Provider::OnDevice
             | Provider::Whisper
-            | Provider::WhisperTranslate => 16_000,
+            | Provider::WhisperTranslate
+            | Provider::WhisperOllama => 16_000,
         }
     }
 
@@ -166,13 +171,17 @@ impl Provider {
                 | Provider::DeepL
                 | Provider::Qwen
                 | Provider::WhisperTranslate
+                | Provider::WhisperOllama
         )
     }
 
     /// Whether the session runs the local Whisper pipeline — model, CPU gate, spool, pending
     /// audio — rather than a realtime client. Both Whisper tasks do; only the task differs.
     pub fn is_local_whisper(self) -> bool {
-        matches!(self, Provider::Whisper | Provider::WhisperTranslate)
+        matches!(
+            self,
+            Provider::Whisper | Provider::WhisperTranslate | Provider::WhisperOllama
+        )
     }
 
     /// Whether the engine takes the session's names and terms (`glossary`). Gemini Live Translate
@@ -326,6 +335,10 @@ pub struct StartOptions {
     pub second_target_language: Option<TargetLanguage>,
     #[serde(default)]
     pub whisper_model: crate::whisper::models::ModelId,
+    /// The Ollama model that translates for `Provider::WhisperOllama`; `ollama::DEFAULT_MODEL`
+    /// when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ollama_model: Option<String>,
     /// Run Whisper on the graphics processor where there is a usable one (Metal on a Mac, the
     /// Vulkan helper on Windows). On unless the operator turns it off; older front-ends that
     /// omit it get the default.

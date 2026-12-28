@@ -343,6 +343,14 @@ impl SessionManager {
         // Made before the model loads, so discarding (and quitting) also ends a load that hangs.
         let abort = CancellationToken::new();
         let mut local_abort = None;
+        if provider == Provider::WhisperOllama {
+            // Before the model loads, so a missing Ollama is said at once, not after a download.
+            let config = crate::ollama::Config::new(
+                options.ollama_model.as_deref(),
+                options.target_language.bcp47(),
+            );
+            crate::ollama::check(&config).await?;
+        }
         let local_model = if provider.is_local_whisper() {
             local_abort = Some(LocalAbort::set(&self.local_abort, &abort));
             let (model, graphics) = (options.whisper_model, options.whisper_gpu);

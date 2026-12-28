@@ -290,6 +290,14 @@ export const de: Messages = {
 		cpuUnsupported: (missing: string) =>
 			`Auf diesem Prozessor nicht verfügbar (es fehlt ${missing}). Die anderen Engines funktionieren.`,
 		translateTitle: 'Lokale Übersetzung ins Englische',
+		ollamaTitle: 'Lokale Übersetzung mit Ollama',
+		ollamaModel: 'Ollama-Modell',
+		ollamaNote:
+			'Installieren Sie Ollama und laden Sie ein Modell. Die Modelle auf diesem Computer werden aufgelistet.',
+		ollamaOffline:
+			'Ollama läuft nicht. Starten Sie die Ollama-App oder führen Sie `ollama serve` aus und wählen Sie dann Aktualisieren.',
+		ollamaNone:
+			'Ollama hat kein Modell, das übersetzen kann. Installieren Sie eines, etwa mit `ollama pull qwen2.5:7b`, und wählen Sie dann Aktualisieren.',
 		translateLanguageHint:
 			'Die Sprache, aus der Whisper übersetzt. Wählen Sie sie, wenn sie bekannt ist; die automatische Erkennung umfasst die unterstützten Sprachen.',
 		translateHint:
@@ -339,6 +347,7 @@ export const de: Messages = {
 	engine: {
 		whisper: 'Whisper',
 		'whisper-translate': 'Whisper',
+		'whisper-ollama': 'Whisper + Ollama',
 		gemini: 'Gemini',
 		'gemini-transcribe': 'Gemini',
 		openai: 'OpenAI',
@@ -374,6 +383,7 @@ export const de: Messages = {
 		vendor: {
 			whisper: 'Auf diesem Computer',
 			'whisper-translate': 'Auf diesem Computer',
+			'whisper-ollama': 'Lokale KI-Übersetzung',
 			gemini: 'Google Gemini',
 			'gemini-transcribe': 'Google Gemini',
 			openai: 'OpenAI',
@@ -388,6 +398,7 @@ export const de: Messages = {
 		model: {
 			whisper: 'Whisper oder Cohere Transcribe',
 			'whisper-translate': 'Whisper · nur ins Englische',
+			'whisper-ollama': 'Whisper + Ollama · alle Sprachen',
 			ondevice: 'Mitgeliefertes Beispiel · deterministisch'
 		},
 		/** One line under DeepL in the engine picker: why an operator might choose it. */
@@ -405,6 +416,8 @@ export const de: Messages = {
 				'Audio wird auf diesem Computer verarbeitet. Ausstehendes Audio wird vorübergehend in einer Datei gespeichert, die nach der Verarbeitung gelöscht wird. Keine API-Kosten.',
 			'whisper-translate':
 				'Audio wird auf diesem Computer verarbeitet. Ausstehendes Audio wird vorübergehend in einer Datei gespeichert, die nach der Verarbeitung gelöscht wird. Keine API-Kosten.',
+			'whisper-ollama':
+				'Audio wird auf diesem Computer verarbeitet, und jede Untertitelzeile wird von einem Modell in Ollama auf diesem Computer übersetzt. Nichts wird über das Internet gesendet. Keine API-Kosten.',
 			gemini:
 				'Gemini: Die Eingabe wird nach Echtzeit abgerechnet, die Ausgabe nur während der Übersetzung – Pausen und Folienwechsel senken die Kosten.',
 			'gemini-transcribe':

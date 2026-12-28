@@ -351,7 +351,8 @@ fn interims_only_grow(provider: Provider) -> bool {
         | Provider::DeepL
         | Provider::OnDevice
         | Provider::Whisper
-        | Provider::WhisperTranslate => false,
+        | Provider::WhisperTranslate
+        | Provider::WhisperOllama => false,
     }
 }
 

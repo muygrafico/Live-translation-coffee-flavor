@@ -105,6 +105,12 @@ pub async fn choose_recording(
     Ok(file.map(|file| chosen.set(file)))
 }
 
+/// The Ollama models that can translate, for the engine's model list.
+#[tauri::command]
+pub async fn ollama_models() -> crate::ollama::Installed {
+    crate::ollama::installed(crate::ollama::DEFAULT_URL).await
+}
+
 #[tauri::command]
 pub async fn start_session(
     app: AppHandle,
