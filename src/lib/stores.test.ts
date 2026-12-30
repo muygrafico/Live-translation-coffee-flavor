@@ -48,6 +48,20 @@ beforeEach(() => {
 	clearTranscript();
 });
 
+describe('readings of the original speech', () => {
+	const ruby = [{ base: '今日', reading: 'きょう' }, { base: 'は' }];
+
+	it('are kept with the line while they describe it', () => {
+		pushCaption({ ...caption(1, 'Today'), sourceText: ' 今日は ', sourceRuby: ruby });
+		expect(get(transcript)[0].sourceRuby).toEqual(ruby);
+	});
+
+	it('are dropped when the line is not the one they were made for', () => {
+		pushCaption({ ...caption(1, 'Today'), sourceText: '明日は', sourceRuby: ruby });
+		expect(get(transcript)[0].sourceRuby).toBeUndefined();
+	});
+});
+
 describe('what kind of run it is', () => {
 	it.each([
 		[{}, 'running', undefined],

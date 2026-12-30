@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest';
-import { fireEvent, render, waitFor } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/svelte';
 import TranscriptLog from './TranscriptLog.svelte';
 import { setLocale } from './i18n';
 import type { TranscriptLine } from './types';
@@ -128,4 +128,38 @@ it('selects only the log on Ctrl+A, not the window around it', async () => {
 	} finally {
 		outside.remove();
 	}
+});
+
+it('sets the original speech with its readings above the kanji', () => {
+	const line: TranscriptLine = {
+		id: 1,
+		text: 'Sunny today.',
+		sourceText: '今日は晴れ',
+		sourceRuby: [{ base: '今日', reading: 'きょう' }, { base: 'は晴れ' }],
+		origin: 'system'
+	};
+	const view = render(TranscriptLog, {
+		props: {
+			mode: 'translate',
+			transcript: [line],
+			pending: [],
+			reader: false,
+			showOriginal: true
+		}
+	});
+	const original = view.container.querySelector('.original');
+	expect(original?.querySelector('ruby rt')?.textContent).toBe('きょう');
+	expect(original?.textContent).toContain('は晴れ');
+	cleanup();
+	const plain = render(TranscriptLog, {
+		props: {
+			mode: 'translate',
+			transcript: [line],
+			pending: [],
+			reader: false,
+			showOriginal: false
+		}
+	});
+	expect(plain.container.querySelector('.original')).toBeNull();
+	expect(plain.container.querySelector('ruby')).toBeNull();
 });

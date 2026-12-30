@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { Lane, Origin, TargetLanguage, TranscriptLine } from './types';
+	import type { Lane, Origin, RubySeg, TargetLanguage, TranscriptLine } from './types';
 
 	/** What tells the language a row's text is in. */
 	export interface RowSpeech {
@@ -15,6 +15,8 @@
 <script lang="ts">
 	import { t } from './i18n';
 	import { captionDirection } from './languages';
+	import RubyText from './RubyText.svelte';
+	import { rubyMatches } from './ruby';
 	import { markerTime, markerTitle, speakerName, type TranscriptItem } from './transcript';
 
 	/** The rows of a transcript: when each paragraph began, who spoke and what was said, with
@@ -55,11 +57,20 @@
      recorded; it is shown once, under the first language, since the second heard the same.
      The times are left out of a selection, which so copies the words alone. -->
 {#snippet row(
-	speech: RowSpeech & { text: string; sourceText: string; startMs?: number },
+	speech: RowSpeech & {
+		text: string;
+		sourceText: string;
+		sourceRuby?: RubySeg[];
+		startMs?: number;
+	},
 	interim: boolean
 )}
 	{const language = $derived(languageOf(speech, interim))}
 	{const original = $derived(showOriginal && (speech.lane ?? 0) === 0 ? speech.sourceText : '')}
+	<!-- Japanese with its readings above the kanji, where the line has them. -->
+	{const ruby = $derived(
+		original && rubyMatches(speech.sourceRuby, original) ? speech.sourceRuby : undefined
+	)}
 	{#if reader}
 		<span class="time">{speech.startMs === undefined ? '' : markerTime(speech.startMs)}</span>
 	{/if}
@@ -78,11 +89,11 @@
 	>
 		{speech.text}{#if interim}<span class="caret" aria-hidden="true"></span>{/if}{#if original}<span
 				class="original"
-				lang=""
+				lang={ruby ? 'ja' : ''}
 				dir="auto"
-				data-find={interim ? undefined : `o${speech.id}`}
+				data-find={interim || ruby ? undefined : `o${speech.id}`}
 			>
-				{original}
+				{#if ruby}<RubyText segments={ruby} />{:else}{original}{/if}
 			</span>{/if}
 	</span>
 {/snippet}

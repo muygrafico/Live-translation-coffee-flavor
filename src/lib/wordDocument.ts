@@ -16,7 +16,8 @@ import {
 	type TranscriptOptions,
 	type TranscriptParagraph
 } from './transcript';
-import type { Origin, TranscriptLine, TranscriptMarker } from './types';
+import { rubyMatches } from './ruby';
+import type { Origin, RubySeg, TranscriptLine, TranscriptMarker } from './types';
 
 /** What one speaker said: the paragraph in the first caption language, and in the second. */
 interface Row {
@@ -33,6 +34,8 @@ interface Column {
 	heading: string;
 	text: (row: Row) => string | undefined;
 	language: (row: Row) => string | undefined;
+	/** The readings of the text, when it has them: Word sets them above it. */
+	ruby?: (row: Row) => RubySeg[] | undefined;
 }
 
 // In twentieths of a point, as Word counts: A4, 2 cm of margin, 2.5 cm for who spoke and when.
@@ -67,7 +70,11 @@ export function wordDocument(
 			columns.push({
 				heading: labels.original,
 				text: (row) => row.first?.sourceText,
-				language: () => undefined
+				language: () => undefined,
+				ruby: (row) =>
+					rubyMatches(row.first?.sourceRuby, row.first?.sourceText ?? '')
+						? row.first?.sourceRuby
+						: undefined
 			});
 		if (first)
 			columns.push({
@@ -110,7 +117,12 @@ export function wordDocument(
 							label('Speaker', speakerName(labels.origin, row)) +
 								(times && row.startMs !== undefined ? label('Time', markerTime(row.startMs)) : ''),
 							...columns.map((column) =>
-								paragraph('Caption', column.text(row) ?? '', column.language(row))
+								paragraph(
+									'Caption',
+									column.text(row) ?? '',
+									column.language(row),
+									column.ruby?.(row)
+								)
 							)
 						],
 						''
@@ -129,7 +141,7 @@ export function wordDocument(
 				const above = [speakerName(labels.origin, row), time].filter(Boolean).join(' · ');
 				return (
 					(above && label('SpeakerAbove', above)) +
-					paragraph('Caption', column.text(row) ?? '', column.language(row))
+					paragraph('Caption', column.text(row) ?? '', column.language(row), column.ruby?.(row))
 				);
 			})
 			.join('');
@@ -263,7 +275,12 @@ function partsOf(rows: Row[], markers: readonly TranscriptMarker[]) {
 }
 
 /** A paragraph in one of the package's styles. A right-to-left text is laid out as one. */
-function paragraph(style: string, text: string, language: string | undefined): string {
+function paragraph(
+	style: string,
+	text: string,
+	language: string | undefined,
+	ruby?: RubySeg[]
+): string {
 	const rtl = (language ? captionDirection(language) : directionOf(text)) === 'rtl';
 	const properties = `<w:pStyle w:val="${style}"/>${rtl ? '<w:bidi/>' : ''}`;
 	if (!text.trim()) return `<w:p><w:pPr>${properties}</w:pPr></w:p>`;
@@ -273,11 +290,33 @@ function paragraph(style: string, text: string, language: string | undefined): s
 		(language ? '' : '<w:noProof/>') +
 		(rtl ? '<w:rtl/>' : '') +
 		(language ? `<w:lang w:val="${language}" w:eastAsia="${language}" w:bidi="${language}"/>` : '');
+	if (ruby?.length) {
+		const runs = ruby
+			.map(({ base, reading }) =>
+				reading
+					? `<w:r><w:rPr>${run}</w:rPr>${phoneticGuide(base, reading, run)}</w:r>`
+					: `<w:r><w:rPr>${run}</w:rPr><w:t xml:space="preserve">${escapeXml(base)}</w:t></w:r>`
+			)
+			.join('');
+		return `<w:p><w:pPr>${properties}</w:pPr>${runs}</w:p>`;
+	}
 	const lines = text
 		.trim()
 		.split(/\s*\n\s*/)
 		.map((line) => `<w:t xml:space="preserve">${escapeXml(line)}</w:t>`);
 	return `<w:p><w:pPr>${properties}</w:pPr><w:r><w:rPr>${run}</w:rPr>${lines.join('<w:br/>')}</w:r></w:p>`;
+}
+
+/** Word's phonetic guide: the reading above its base, at half the size, in Japanese. The base is
+ *  11 pt, the size the package's styles set. */
+function phoneticGuide(base: string, reading: string, properties: string): string {
+	const part = (text: string) =>
+		`<w:r><w:rPr>${properties}</w:rPr><w:t xml:space="preserve">${escapeXml(text)}</w:t></w:r>`;
+	return (
+		'<w:ruby><w:rubyPr><w:rubyAlign w:val="centerGroup"/><w:hps w:val="11"/>' +
+		'<w:hpsRaise w:val="20"/><w:hpsBaseText w:val="22"/><w:lid w:val="ja-JP"/></w:rubyPr>' +
+		`<w:rt>${part(reading)}</w:rt><w:rubyBase>${part(base)}</w:rubyBase></w:ruby>`
+	);
 }
 
 /** The direction of a text in an unknown language, from its first letter. */

@@ -570,6 +570,9 @@ export interface TranscriptLine {
 	id: number;
 	text: string;
 	sourceText: string;
+	/** `sourceText` split into runs with hiragana readings, for Japanese speech. Kept only while
+	 *  the readings still describe the whole line. */
+	sourceRuby?: RubySeg[];
 	origin: Origin;
 	/** Which caption language, when the session had two; absent means the first. */
 	lane?: Lane;
