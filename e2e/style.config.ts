@@ -27,6 +27,12 @@ export default defineConfig({
 	use: {
 		baseURL: `http://localhost:${PORT}`,
 		channel: 'msedge',
+		// The snapshots are of the Windows app. The interface words itself for the system it
+		// reads from the user agent (`src/lib/platform.ts`), so Edge on a Mac or Linux machine
+		// says "Windows" too, and the wording is the one the snapshots were recorded with.
+		userAgent:
+			'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) ' +
+			'Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0',
 		// The operator window's default size; the overflow spec narrows it to the minimum.
 		viewport: { width: 1200, height: 820 },
 		deviceScaleFactor: 1,

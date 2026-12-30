@@ -558,3 +558,26 @@ ran, and completed a Sandbox purchase; the compact `ExportFormatSelect` dropdown
    now on by default, measured against the CPU with the setup's graphics-processor switch.
 2. **Mac App Store**: 2.6.0 has been submitted. If it went without the three tip products or the
    French and German listings, they go with 2.7.0 ([mac-app-store.md](mac-app-store.md)).
+
+## End-to-end test on a Mac
+
+`npm run test:e2e:mac` drives the real app, both windows, with speech you can hear in the test: a
+Japanese sentence made by the system's own voice (`scripts/make-test-audio.sh`) that **Rehearse**
+plays through the whole live pipeline, Whisper and Ollama included. It checks the English caption,
+and that **Show the original speech under translations** adds the Japanese line with furigana and
+removes it again.
+
+WKWebView has no DevTools protocol, so the Windows suite cannot run here. A build with the `e2e`
+cargo feature embeds a WebDriver server instead (`tauri-plugin-webdriver`, port 4445) and honours
+`LIVE_TRANSLATION_TEST_AUDIO`, the WAV Rehearse plays in place of the bundled recording. The feature
+is never on in a release build.
+
+```sh
+npm run test:e2e:mac:build   # frontend, speech, and the e2e build of the app
+npm run test:e2e:mac
+```
+
+Needs Ollama running with `qwen3.5:9b` (or `OLLAMA_MODEL=…`; a chat model, not a base or coder one) and
+Whisper Small installed in the app. The test uses its own profile (`…live-translation.e2e`) and
+copies Small into it; your settings and models are not touched. Screenshots of both windows are
+written to `test-results/mac/`.

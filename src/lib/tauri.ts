@@ -180,6 +180,9 @@ export const api = {
 	 *  dialog is cancelled. `kind` says what the dialog lists. */
 	chooseRecording: (kind: string) => invoke<Recording | null>('choose_recording', { kind }),
 
+	/** The Ollama models that can translate, and whether Ollama is running at all. */
+	ollamaModels: () => invoke<{ running: boolean; models: string[] }>('ollama_models'),
+
 	/** Write the transcript to disk; returns the saved file path. */
 	saveTranscript: (content: string, filename: string) =>
 		invoke<string | null>('save_transcript', { content, filename }),

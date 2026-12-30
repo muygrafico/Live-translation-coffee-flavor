@@ -91,6 +91,9 @@ crc32fast = "1.5"
 fs4 = "1.1.1"
 tempfile = "3"
 tracing = "0.1"
+# Japanese readings (furigana) for the original-speech line; the IPADIC dictionary is embedded.
+tauri-plugin-webdriver = { version = "0.2.5", optional = true }
+lindera = { version = "7.4.3", default-features = false, features = ["embed-ipadic"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # A second launch must reach the running instance rather than open a second capture process
@@ -219,6 +222,10 @@ keyring-core = "1.0"
 windows-sys = { version = "0.61", features = ["Win32_UI_Input_KeyboardAndMouse"] }
 
 [features]
+# Test builds only (`npm run test:e2e:mac`): an embedded WebDriver server, so a script can click the
+# real windows on macOS, and `LIVE_TRANSLATION_TEST_AUDIO`, a WAV that Rehearse plays in place of
+# the bundled recording. Never in a release: nothing in the build scripts turns it on.
+e2e = ["dep:tauri-plugin-webdriver"]
 # Standard Tauri production feature: serve the bundled front-end assets over the custom
 # protocol instead of the dev server. Enabled automatically by `tauri build`.
 custom-protocol = ["tauri/custom-protocol"]

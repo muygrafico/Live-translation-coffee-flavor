@@ -24,6 +24,7 @@
     "allow-test-whisper-model",
     "allow-stop-whisper-test",
     "allow-choose-recording",
+    "allow-ollama-models",
     "allow-start-session",
     "allow-stop-session",
     "allow-current-run",

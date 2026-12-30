@@ -296,6 +296,14 @@ export const fr: Messages = {
 		cpuUnsupported: (missing: string) =>
 			`Indisponible sur ce processeur (il lui manque ${missing}). Les autres moteurs fonctionnent.`,
 		translateTitle: 'Traduction locale vers l’anglais',
+		ollamaTitle: 'Traduction locale avec Ollama',
+		ollamaModel: 'Modèle Ollama',
+		ollamaReady: 'Modèle Whisper installé et modèle Ollama prêt à traduire.',
+		ollamaNote: 'Installez Ollama, puis téléchargez un modèle. Ceux de cet ordinateur sont listés.',
+		ollamaOffline:
+			'Ollama n’est pas lancé. Démarrez l’application Ollama ou exécutez `ollama serve`, puis choisissez Actualiser.',
+		ollamaNone:
+			'Ollama n’a aucun modèle capable de traduire. Installez-en un, par exemple `ollama pull qwen2.5:3b`, puis choisissez Actualiser.',
 		translateLanguageHint:
 			'La langue à partir de laquelle Whisper traduit. Choisissez-la si vous la connaissez ; la détection automatique couvre les langues prises en charge.',
 		translateHint:
@@ -345,6 +353,7 @@ export const fr: Messages = {
 	engine: {
 		whisper: 'Whisper',
 		'whisper-translate': 'Whisper',
+		'whisper-ollama': 'Whisper + Ollama',
 		gemini: 'Gemini',
 		'gemini-transcribe': 'Gemini',
 		openai: 'OpenAI',
@@ -380,6 +389,7 @@ export const fr: Messages = {
 		vendor: {
 			whisper: 'Sur cet ordinateur',
 			'whisper-translate': 'Sur cet ordinateur',
+			'whisper-ollama': 'Traduction IA locale',
 			gemini: 'Google Gemini',
 			'gemini-transcribe': 'Google Gemini',
 			openai: 'OpenAI',
@@ -394,6 +404,7 @@ export const fr: Messages = {
 		model: {
 			whisper: 'Whisper ou Cohere Transcribe',
 			'whisper-translate': 'Whisper · vers l’anglais uniquement',
+			'whisper-ollama': 'Whisper + Ollama · toutes langues',
 			ondevice: 'Échantillon fourni · déterministe'
 		},
 		/** One line under DeepL in the engine picker: why an operator might choose it. */
@@ -411,6 +422,8 @@ export const fr: Messages = {
 				'Le son est traité sur cet ordinateur. Le son en attente est conservé dans un fichier temporaire, supprimé à la fin du traitement. Aucun frais d’API.',
 			'whisper-translate':
 				'Le son est traité sur cet ordinateur. Le son en attente est conservé dans un fichier temporaire, supprimé à la fin du traitement. Aucun frais d’API.',
+			'whisper-ollama':
+				'Le son est traité sur cet ordinateur, et chaque sous-titre est traduit par un modèle exécuté dans Ollama sur cet ordinateur. Rien n’est envoyé par Internet. Aucun frais d’API.',
 			gemini:
 				'Gemini : l’entrée est facturée au temps réel, la sortie uniquement pendant la traduction — les pauses et les changements de diapositive font baisser ce montant.',
 			'gemini-transcribe':
@@ -1431,6 +1444,8 @@ export const fr: Messages = {
 		deeplNoKey: 'Enregistrez d’abord votre clé API DeepL : les listes viennent de votre compte',
 		providerStopped: 'Le fournisseur a mis fin à la session',
 		providerReconnecting: 'La connexion a été perdue ; reconnexion en cours',
+		translationFailed:
+			'La traduction par le modèle local a échoué ; les paroles d’origine sont affichées',
 		zoomLink:
 			'Ce n’est pas un lien de sous-titrage Zoom. Pendant la réunion, choisissez Configurer le sous-titreur manuel et copiez de nouveau le jeton d’API',
 		zoomRefused:

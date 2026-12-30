@@ -188,8 +188,8 @@ impl SessionBuilder<'_> {
                 events: session.run.events(self.app),
                 model,
                 language: session.options.spoken_language.clone(),
-                // The only difference between the two Whisper providers.
-                translate: slot.engine.can_translate(),
+                // Whisper's own translate task writes English only; Ollama translates the rest.
+                translate: slot.engine == Provider::WhisperTranslate,
                 glossary: session.options.glossary.clone(),
                 recording: session.options.recording.is_some(),
                 previews: session.options.whisper_previews,
@@ -204,6 +204,12 @@ impl SessionBuilder<'_> {
                 pause: session.pause.subscribe(),
                 // Whisper writes one language, so the source's first lane.
                 turns: slot.turns[0].clone(),
+                translator: (slot.engine == Provider::WhisperOllama).then(|| {
+                    crate::ollama::Config::new(
+                        session.options.ollama_model.as_deref(),
+                        session.options.target_language.bcp47(),
+                    )
+                }),
             })));
         Ok(())
     }

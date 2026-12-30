@@ -104,6 +104,7 @@ impl LocalEvents for Recorder {
 fn pipeline() -> (Pipeline<Recorder>, tokio::sync::mpsc::Sender<TimedChunk>) {
     let (input_tx, input) = tokio::sync::mpsc::channel(300);
     let pipeline = Pipeline {
+        translator: None,
         engine: crate::types::Provider::Whisper,
         events: Recorder::default(),
         origin: Origin::Microphone,
@@ -123,6 +124,7 @@ fn live(idle_ms: u64) -> Pace<'static> {
     Pace::Live {
         idle: Duration::from_millis(idle_ms),
         find: &|_| Vec::new(),
+        quick: false,
     }
 }
 

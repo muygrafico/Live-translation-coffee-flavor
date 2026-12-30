@@ -228,7 +228,7 @@ pub(super) fn spawn_client(
                 io.pause,
             ))
         }
-        Provider::Whisper | Provider::WhisperTranslate => {
+        Provider::Whisper | Provider::WhisperTranslate | Provider::WhisperOllama => {
             anyhow::bail!("Whisper requires the local audio pipeline")
         }
     })

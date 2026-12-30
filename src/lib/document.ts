@@ -8,6 +8,7 @@
 import { ORIGINS, type Origin, type TranscriptLine, type TranscriptMarker } from './types';
 import { isTargetLanguage } from './languages';
 import { plainLine } from './plainText';
+import { readRuby, rubyMatches } from './ruby';
 
 /** Id meaning "nothing has been saved yet". Line ids start at 1. */
 export const NOTHING_SAVED = 0;
@@ -120,6 +121,7 @@ export function encodeRecovery(
 			id: line.id,
 			text: line.text,
 			sourceText: line.sourceText,
+			...(line.sourceRuby ? { sourceRuby: line.sourceRuby } : {}),
 			origin: line.origin,
 			...(line.lane ? { lane: line.lane } : {}),
 			...(line.language ? { language: line.language } : {}),
@@ -183,6 +185,10 @@ export function readLine(value: unknown): TranscriptLine | null {
 		id: line.id,
 		text: line.text,
 		sourceText: line.sourceText,
+		// A reading that no longer describes the text is dropped: the line is shown plain.
+		...(rubyMatches(readRuby(line.sourceRuby), line.sourceText)
+			? { sourceRuby: readRuby(line.sourceRuby) }
+			: {}),
 		origin: line.origin as Origin,
 		// Only the second language is marked; anything else reads as the first.
 		...(line.lane === 1 ? { lane: 1 as const } : {}),

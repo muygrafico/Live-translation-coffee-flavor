@@ -103,10 +103,26 @@ export const recoveryEnabled = persistedFlag('recovery.enabled');
 // ---- Bilingual output ----------------------------------------------------------
 // Translation keeps what was said before it was translated. Off by default, both of them:
 // a bilingual document or overlay is a choice, not something an existing room should find
-// changed after an update.
+// changed after an update. The transcript's is on for Whisper + Ollama, until chosen.
 
-/** Write the original speech under each translation in a saved transcript. */
-export const exportOriginal = persistedFlag('transcript.includeOriginal');
+const exportOriginalSaved = persistedFlag('transcript.includeOriginal');
+/** Whether the operator has chosen it, by the box in the export options. Until then the
+ *  engine decides, and a stored `false` is only the default written back. */
+const exportOriginalChosen = persistedFlag('transcript.originalChosen');
+
+/** Write the original speech under each translation in a saved transcript. Off by default,
+ *  except with Whisper + Ollama, whose purpose is the two languages: there it is on until the
+ *  operator chooses. */
+export const exportOriginal = {
+	subscribe: derived(
+		[exportOriginalSaved, exportOriginalChosen, options],
+		([saved, chosen, setup]) => (chosen ? saved : saved || setup.provider === 'whisper-ollama')
+	).subscribe,
+	set(value: boolean) {
+		exportOriginalSaved.set(value);
+		exportOriginalChosen.set(true);
+	}
+};
 
 /** Write when each paragraph begins in a saved or copied transcript. Off by default too: the
  *  times are for finding a passage in a recording, not for reading. */

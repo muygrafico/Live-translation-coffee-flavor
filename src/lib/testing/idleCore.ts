@@ -115,6 +115,8 @@ export const IDLE_CORE: Readonly<Record<string, CommandHandler>> = {
 	}),
 	// The dialog cancelled.
 	choose_recording: (): Recording | null => null,
+	// No Ollama on the machine the idle core stands in for.
+	ollama_models: () => ({ running: false, models: [] }),
 	// The number of the run each began or ended: see `numberRuns`.
 	start_session: () => null,
 	stop_session: () => null,

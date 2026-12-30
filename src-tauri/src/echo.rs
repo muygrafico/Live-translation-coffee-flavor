@@ -92,6 +92,7 @@ pub struct OwnedCaption {
     pub start_ms: u64,
     pub end_ms: u64,
     pub detected_language: Option<String>,
+    pub source_ruby: Option<Vec<crate::furigana::RubySeg>>,
 }
 
 impl OwnedCaption {
@@ -106,6 +107,7 @@ impl OwnedCaption {
             start_ms: caption.start_ms,
             end_ms: caption.end_ms,
             detected_language: caption.detected_language.map(str::to_owned),
+            source_ruby: caption.source_ruby.map(<[_]>::to_vec),
         }
     }
 
@@ -121,6 +123,7 @@ impl OwnedCaption {
             start_ms,
             end_ms,
             detected_language: None,
+            source_ruby: None,
         }
     }
 
@@ -140,6 +143,7 @@ impl OwnedCaption {
             start_ms: self.start_ms,
             end_ms: self.end_ms,
             detected_language: self.detected_language.as_deref(),
+            source_ruby: self.source_ruby.as_deref(),
         }
     }
 }
@@ -806,6 +810,7 @@ mod tests {
             start_ms: at,
             end_ms: at + 1_000,
             detected_language: None,
+            source_ruby: None,
         }
     }
 

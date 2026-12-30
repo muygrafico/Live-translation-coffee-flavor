@@ -5,6 +5,7 @@ import { derived, get, writable } from 'svelte/store';
 import { cleanMarkerLabel, isDirty, newestDocumentId, NOTHING_SAVED } from './document';
 import { historyEnabled, historyError, historyRevision, sessionHistory } from './history';
 import { recovery } from './recovery';
+import { rubyMatches } from './ruby';
 import { runSetup } from './run';
 import { noteActivity } from './sourceActivity';
 import { providerDetectsLanguage, spokenLanguageFor } from './providers';
@@ -138,10 +139,14 @@ let transcriptTimeOffset = 0;
 /** A caption as the log line it becomes, on the document's timeline. `setup` is the run's, read
  *  once by the caller rather than once per field. */
 function toLine(c: Caption, id: number, setup: StartOptions): TranscriptLine {
+	const sourceText = c.sourceText.trim();
 	return {
 		id,
 		text: c.text.trim(),
-		sourceText: c.sourceText.trim(),
+		sourceText,
+		// The readings are made for the whole original line, so only a line they still describe
+		// keeps them.
+		...(rubyMatches(c.sourceRuby, sourceText) ? { sourceRuby: c.sourceRuby } : {}),
 		origin: c.origin,
 		...(c.lane ? { lane: c.lane } : {}),
 		// With two caption languages, each line says which it is in; see `TranscriptLine`.

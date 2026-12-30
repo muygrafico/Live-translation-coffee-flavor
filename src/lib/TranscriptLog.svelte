@@ -8,6 +8,7 @@
 		trackEngines,
 		trackLanguage
 	} from './stores';
+	import { rubyMatches } from './ruby';
 	import { createItemReuse, groupTranscript, markerTitle, withMarkers } from './transcript';
 	import {
 		createFindIndex,
@@ -135,7 +136,9 @@
 					}
 				];
 			const p = item.paragraph;
-			const original = showOriginal && p.lane === 0 && p.sourceText;
+			// With readings, the line is drawn as ruby, which the find highlights cannot reach into.
+			const original =
+				showOriginal && p.lane === 0 && p.sourceText && !rubyMatches(p.sourceRuby, p.sourceText);
 			return [
 				{ key: `p${p.id}`, text: p.text },
 				...(original ? [{ key: `o${p.id}`, text: p.sourceText }] : [])

@@ -109,7 +109,10 @@ fn key_page(provider: Provider) -> Option<&'static str> {
         Provider::Qwen => {
             Some("https://modelstudio.console.alibabacloud.com/ap-southeast-1/?tab=model#/api-key")
         }
-        Provider::OnDevice | Provider::Whisper | Provider::WhisperTranslate => None,
+        Provider::OnDevice
+        | Provider::Whisper
+        | Provider::WhisperTranslate
+        | Provider::WhisperOllama => None,
     }
 }
 
@@ -127,9 +130,11 @@ fn price_page(provider: Provider) -> Option<&'static str> {
             Some("https://docs.mistral.ai/models/voxtral-mini-transcribe-realtime-3-1")
         }
         Provider::Qwen => Some("https://www.alibabacloud.com/help/en/model-studio/model-pricing"),
-        Provider::DeepL | Provider::OnDevice | Provider::Whisper | Provider::WhisperTranslate => {
-            None
-        }
+        Provider::DeepL
+        | Provider::OnDevice
+        | Provider::Whisper
+        | Provider::WhisperTranslate
+        | Provider::WhisperOllama => None,
     }
 }
 

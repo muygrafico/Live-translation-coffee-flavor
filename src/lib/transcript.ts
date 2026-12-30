@@ -1,4 +1,12 @@
-import type { Lane, Origin, TargetLanguage, TranscriptLine, TranscriptMarker } from './types';
+import { formatRuby, joinRuby, rubyMatches, runsOf, type RubyStyle } from './ruby';
+import type {
+	Lane,
+	Origin,
+	RubySeg,
+	TargetLanguage,
+	TranscriptLine,
+	TranscriptMarker
+} from './types';
 
 export type TranscriptFormat = 'markdown' | 'docx' | 'text' | 'vtt' | 'srt';
 /** The formats that are text files. A Word document is `wordDocument`'s. */
@@ -160,7 +168,19 @@ function timedTranscript(
 			const payload = speaker ? named : text;
 			// The original speech as the cue's second line, in italics, the way bilingual
 			// subtitles are usually set. Both players and editors take `<i>` in either format.
-			const source = oneLine(originalOf(line, original));
+			// With readings, WebVTT sets them above the kanji as ruby; SRT, which has none, writes
+			// them in brackets after it.
+			const runs = rubyOf(line, original);
+			const source = runs
+				? formatRuby(
+						runs.map((run) => ({
+							base: run.base.replace(/\s*\r?\n\s*/g, ' '),
+							...(run.reading ? { reading: run.reading } : {})
+						})),
+						format === 'vtt' ? 'tags' : 'brackets',
+						escape
+					).trim()
+				: oneLine(originalOf(line, original));
 			const second = source ? `\n<i>${source}</i>` : '';
 			return {
 				at: start,
@@ -198,6 +218,8 @@ export interface TranscriptParagraph {
 	text: string;
 	/** What was said before translation, joined the same way. Empty for subtitles. */
 	sourceText: string;
+	/** `sourceText` with the readings of the lines that have them, joined the same way. */
+	sourceRuby?: RubySeg[];
 	/** The caption language, for a session that captioned in two; absent otherwise. */
 	language?: TargetLanguage;
 	/** Which of the session's languages: the second never repeats the original speech. */
@@ -284,6 +306,34 @@ function originalOf(line: { sourceText: string; lane?: Lane }, original: boolean
 	return original && (line.lane ?? 0) === 0 ? line.sourceText.trim() : '';
 }
 
+/** The original speech with its readings, when it is written and they still describe it. */
+function rubyOf(
+	line: { sourceText: string; sourceRuby?: RubySeg[]; lane?: Lane },
+	original: boolean
+): RubySeg[] | undefined {
+	const text = originalOf(line, original);
+	return text && rubyMatches(line.sourceRuby, text) ? line.sourceRuby : undefined;
+}
+
+/** The original speech as a Markdown or text document writes it: the readings as `style` says,
+ *  or the text as it was. HTML in a Markdown line must not be taken for markup by what is said,
+ *  so the words are escaped when readings make it so. */
+function writtenOriginal(
+	line: { sourceText: string; sourceRuby?: RubySeg[]; lane?: Lane },
+	original: boolean,
+	style: RubyStyle
+): string {
+	const runs = rubyOf(line, original);
+	if (!runs) return originalOf(line, original);
+	const escape =
+		style === 'tags'
+			? (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+			: undefined;
+	return formatRuby(runs, style, escape)
+		.trim()
+		.replace(/\s*\r?\n\s*/g, ' ');
+}
+
 /**
  * Turn the newest-first log into chronological paragraphs. A source change, five-second
  * pause, timeline reset, or 600-character aggregation limit starts a new paragraph.
@@ -350,8 +400,15 @@ function groupStream(
 			last.text.length + text.length + 1 <= 600
 		) {
 			last.text += ` ${text}`;
-			if (sourceText)
+			if (sourceText) {
+				// Readings are joined as the words are: a line without them is one plain run.
+				if (last.sourceRuby || line.sourceRuby)
+					last.sourceRuby = joinRuby(
+						runsOf(last.sourceRuby, last.sourceText),
+						runsOf(line.sourceRuby, sourceText)
+					);
 				last.sourceText = last.sourceText ? `${last.sourceText} ${sourceText}` : sourceText;
+			}
 			if (line.endMs !== undefined) last.endMs = line.endMs;
 		} else
 			paragraphs.push({
@@ -359,6 +416,7 @@ function groupStream(
 				origin: line.origin,
 				text,
 				sourceText,
+				...(rubyMatches(line.sourceRuby, sourceText) ? { sourceRuby: line.sourceRuby } : {}),
 				lane,
 				...(line.language ? { language: line.language } : {}),
 				...(line.played ? { played: line.played } : {}),
@@ -418,7 +476,7 @@ export function formatTranscript(
 					.map((item) => {
 						if (item.kind === 'marker') return `--- ${title(item.marker, item.number)} ---\n`;
 						const p = item.paragraph;
-						const source = originalOf(p, original);
+						const source = writtenOriginal(p, original, 'brackets');
 						const heading = above(p, '');
 						return (
 							`${heading && `${heading}\n`}${p.text}\n` +
@@ -444,7 +502,7 @@ export function formatTranscript(
 					.map((item) => {
 						if (item.kind === 'marker') return `\n${level} ${title(item.marker, item.number)}\n`;
 						const p = item.paragraph;
-						const source = originalOf(p, original);
+						const source = writtenOriginal(p, original, 'tags');
 						const heading = above(p, '**');
 						return (
 							`${heading && `\n${heading}\n`}\n${p.text}\n` +

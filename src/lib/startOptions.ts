@@ -90,6 +90,9 @@ export function normalizeStartOptions(parsed: unknown): StartOptions {
 		...(whisperChoices
 			? {
 					whisperModel: oneOf(WHISPER_MODELS, stored.whisperModel, 'base'),
+					...(typeof stored.ollamaModel === 'string' && stored.ollamaModel.trim()
+						? { ollamaModel: stored.ollamaModel.trim().slice(0, 100) }
+						: {}),
 					...(stored.whisperGpu === false ? { whisperGpu: false } : {}),
 					...(stored.whisperPreviews === false ? { whisperPreviews: false } : {}),
 					spokenLanguage

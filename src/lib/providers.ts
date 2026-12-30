@@ -7,6 +7,10 @@ import whisperLanguages from './whisperLanguages.json';
 import type { Messages } from './i18n/en';
 import { COHERE_LANGUAGES, isCohereModel, type Provider, type WhisperModelId } from './types';
 
+/** The Ollama model a Whisper + Ollama session uses when none is chosen. Mirrors
+ *  `ollama::DEFAULT_MODEL`. */
+export const OLLAMA_DEFAULT_MODEL = 'qwen2.5:3b';
+
 /** Backends that produce translated captions. The built-in demo is same-language only, and
  *  Whisper translates into English only. */
 export function providerCanTranslate(provider: Provider): boolean {
@@ -15,15 +19,20 @@ export function providerCanTranslate(provider: Provider): boolean {
 		provider === 'openai' ||
 		provider === 'deepl' ||
 		provider === 'qwen' ||
-		provider === 'whisper-translate'
+		provider === 'whisper-translate' ||
+		provider === 'whisper-ollama'
 	);
 }
 
 /** Whether the engine is local Whisper, for subtitles or for translation into English: one
  *  pipeline, so one model choice, download, processor check, pending-audio backlog and quit
  *  prompt. Mirrors `Provider::is_local_whisper`. */
-export function isLocalWhisper(provider: Provider): provider is 'whisper' | 'whisper-translate' {
-	return provider === 'whisper' || provider === 'whisper-translate';
+export function isLocalWhisper(
+	provider: Provider
+): provider is 'whisper' | 'whisper-translate' | 'whisper-ollama' {
+	return (
+		provider === 'whisper' || provider === 'whisper-translate' || provider === 'whisper-ollama'
+	);
 }
 
 /** Whether an API key must be saved before a session can start. Local Whisper and the
@@ -155,6 +164,16 @@ export interface ProviderMeta {
 export const PROVIDER_META: Record<Provider, ProviderMeta> = {
 	whisper: {
 		id: 'whisper',
+		modelId: '',
+		hourlyRate: null,
+		hourlyEstimate: 0,
+		rateChecked: null,
+		priceUrl: null,
+		perStream: false,
+		keyUrl: null
+	},
+	'whisper-ollama': {
+		id: 'whisper-ollama',
 		modelId: '',
 		hourlyRate: null,
 		hourlyEstimate: 0,

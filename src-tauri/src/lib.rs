@@ -20,6 +20,7 @@ mod deepl;
 mod echo;
 mod errors;
 mod export;
+mod furigana;
 mod gemini;
 mod glossary;
 mod history;
@@ -29,6 +30,7 @@ mod lifecycle;
 mod links;
 mod log_file;
 mod mistral;
+mod ollama;
 mod ondevice;
 mod openai;
 mod overlay;
@@ -217,6 +219,9 @@ pub fn run() {
             show_operator_window(app);
         }))
     };
+    // After the single-instance plugin, which has to come first. A test build only.
+    #[cfg(feature = "e2e")]
+    let builder = builder.plugin(tauri_plugin_webdriver::init());
     let model_cache = whisper::ModelCache::default();
     builder
         .manage(SessionManager::new(model_cache.clone()))
@@ -250,6 +255,7 @@ pub fn run() {
             commands::test_whisper_model,
             commands::stop_whisper_test,
             commands::choose_recording,
+            commands::ollama_models,
             commands::start_session,
             commands::stop_session,
             commands::current_run,

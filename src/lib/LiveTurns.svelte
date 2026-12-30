@@ -2,6 +2,8 @@
 	import { CAPTION_TAIL_CHARS, tail } from './captionLayout';
 	import { locale, t } from './i18n';
 	import { captionDirection, displayLanguageName } from './languages';
+	import RubyText from './RubyText.svelte';
+	import { rubyMatches } from './ruby';
 	import { currentCaptions, runSetup, trackEngines, trackLanguage } from './stores';
 	import {
 		laneCount,
@@ -9,6 +11,7 @@
 		trackOrigin,
 		type Caption,
 		type Origin,
+		type RubySeg,
 		type Track
 	} from './types';
 
@@ -24,6 +27,8 @@
 		origin: Origin;
 		/** What was said, before translation. One text: both languages heard the same speech. */
 		source: string;
+		/** The same with furigana, when the speech is Japanese and shown whole. */
+		sourceRuby?: RubySeg[];
 		/** In the order of the session's languages. */
 		lines: Line[];
 	}
@@ -48,6 +53,9 @@
 			};
 			if (trackLane(track) === 0) {
 				turn.source = tail(caption.sourceText, CAPTION_TAIL_CHARS);
+				turn.sourceRuby = rubyMatches(caption.sourceRuby, turn.source)
+					? caption.sourceRuby
+					: undefined;
 				turn.lines.unshift(line);
 			} else turn.lines.push(line);
 			// Taken out and put back, so the speaker stands where the later caption does.
@@ -87,7 +95,9 @@
 			     speech, which is in a language this window is not told. -->
 				<div class="turn-text">
 					{#if turn.source}
-						<p class="turn-source" lang="" dir="auto">{turn.source}</p>
+						<p class="turn-source" lang={turn.sourceRuby ? 'ja' : ''} dir="auto">
+							{#if turn.sourceRuby}<RubyText segments={turn.sourceRuby} />{:else}{turn.source}{/if}
+						</p>
 					{/if}
 					{#each turn.lines as line (line.track)}
 						{#if dual && line.language}

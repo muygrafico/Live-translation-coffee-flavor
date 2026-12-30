@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OllamaModelSelect from '../OllamaModelSelect.svelte';
 	import WhisperModels from '../WhisperModels.svelte';
 	import { t } from '../i18n';
 	import { options } from '../stores';
@@ -18,7 +19,7 @@
 	// Each mode is served by its own backends; this step lists the ones for the current mode.
 	const modeProviders = $derived<Provider[]>(
 		$options.mode === 'translate'
-			? ['gemini', 'openai', 'deepl', 'qwen', 'whisper-translate']
+			? ['gemini', 'openai', 'deepl', 'qwen', 'whisper-ollama', 'whisper-translate']
 			: ['whisper', 'mistral', 'gemini-transcribe', 'openai-transcribe', 'ondevice']
 	);
 </script>
@@ -68,6 +69,7 @@
 			</button>
 		{/each}
 	</div>
+	{#if $options.provider === 'whisper-ollama'}<OllamaModelSelect {locked} />{/if}
 	{#if isLocalWhisper($options.provider)}<WhisperModels {locked} {browserMode} />{/if}
 </section>
 

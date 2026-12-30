@@ -19,7 +19,8 @@ import {
 } from '#lib/reading.js';
 import { captionBudget, clampOverlayWidth } from '#lib/appearance.js';
 import { TRACK_ORDER, trackLane, trackOf, trackOrigin } from '#lib/types.js';
-import type { Caption, Lane, Origin, StatusUpdate, Track } from '#lib/types.js';
+import { rubyMatches } from '#lib/ruby.js';
+import type { Caption, Lane, Origin, RubySeg, StatusUpdate, Track } from '#lib/types.js';
 
 /** An in-progress line that stalls (no turn-complete arriving) clears after this. A local model's
  *  does not stall: its window of speech goes on, or the computer is too slow to read it again
@@ -45,6 +46,8 @@ export interface CaptionLine {
 	/** The turn's original speech, shown smaller under a translation. Empty when the option
 	 *  is off, in Stable reading, and for subtitles, which have no separate original. */
 	original: string;
+	/** The original with hiragana readings, when it is Japanese and shown whole. */
+	originalRuby?: RubySeg[];
 	/** BCP 47 language code reported by the provider for this turn, when any. */
 	detectedLanguage?: string;
 }
@@ -236,6 +239,7 @@ export function createOverlayCaptions(initial: ReadingSettings) {
 				showOriginal && layout !== 'stable' && lane === (only ?? 0)
 					? tail(caption.sourceText, layout === 'compact' ? maxChars : CAPTION_TAIL_CHARS)
 					: '';
+			const original = clean(source, caption.final);
 			return {
 				track,
 				origin: trackOrigin(track),
@@ -243,7 +247,8 @@ export function createOverlayCaptions(initial: ReadingSettings) {
 				lead: layout === 'compact' ? clean(lead) : lead,
 				text: clean(text, caption.final),
 				interim: !caption.final,
-				original: clean(source, caption.final),
+				original,
+				originalRuby: rubyMatches(caption.sourceRuby, original) ? caption.sourceRuby : undefined,
 				detectedLanguage: caption.detectedLanguage
 			};
 		});

@@ -320,6 +320,14 @@ export const en = {
 		/** The same engine running its translate task: English captions from any of its
 		 *  languages. */
 		translateTitle: 'Local translation into English',
+		ollamaTitle: 'Local translation with Ollama',
+		ollamaModel: 'Ollama model',
+		ollamaReady: 'Whisper model installed and an Ollama model ready to translate.',
+		ollamaNote: 'Install Ollama, then pull a model. The ones on this computer are listed.',
+		ollamaOffline:
+			'Ollama is not running. Start the Ollama app or run `ollama serve`, then choose Refresh.',
+		ollamaNone:
+			'Ollama has no model that can translate. Install one, for example `ollama pull qwen2.5:3b`, then choose Refresh.',
 		translateLanguageHint:
 			'The language Whisper translates from. Choose it when you know it; automatic detection works across the supported languages.',
 		translateHint:
@@ -375,6 +383,7 @@ export const en = {
 	engine: {
 		whisper: 'Whisper',
 		'whisper-translate': 'Whisper',
+		'whisper-ollama': 'Whisper + Ollama',
 		gemini: 'Gemini',
 		'gemini-transcribe': 'Gemini',
 		openai: 'OpenAI',
@@ -410,6 +419,7 @@ export const en = {
 		vendor: {
 			whisper: 'On this computer',
 			'whisper-translate': 'On this computer',
+			'whisper-ollama': 'Local AI translation',
 			gemini: 'Google Gemini',
 			'gemini-transcribe': 'Google Gemini',
 			openai: 'OpenAI',
@@ -424,6 +434,7 @@ export const en = {
 		model: {
 			whisper: 'Whisper or Cohere Transcribe',
 			'whisper-translate': 'Whisper · into English only',
+			'whisper-ollama': 'Whisper + Ollama · any language',
 			ondevice: 'Bundled sample · deterministic'
 		},
 		/** One line under DeepL in the engine picker: why an operator might choose it. */
@@ -442,6 +453,8 @@ export const en = {
 				'Audio is processed on this computer. Pending audio uses a temporary file, deleted when processing ends. No API charges.',
 			'whisper-translate':
 				'Audio is processed on this computer. Pending audio uses a temporary file, deleted when processing ends. No API charges.',
+			'whisper-ollama':
+				'Audio is processed on this computer, and each caption is translated by a model running in Ollama on this computer. Nothing is sent over the internet. No API charges.',
 			gemini:
 				'Gemini: input billed on wall clock, output only while it translates — pauses and slide changes lower this.',
 			'gemini-transcribe':
@@ -1515,6 +1528,7 @@ export const en = {
 		deeplNoKey: 'Save your DeepL API key first: the lists come from your account',
 		providerStopped: 'The provider ended the session',
 		providerReconnecting: 'The connection dropped; reconnecting',
+		translationFailed: 'Translation by the local model failed; showing the original words',
 		zoomLink:
 			'This is not a Zoom caption link. In the meeting, choose Set up manual captioner and copy the API token again',
 		zoomRefused:

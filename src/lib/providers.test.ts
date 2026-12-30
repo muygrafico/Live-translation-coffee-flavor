@@ -118,6 +118,7 @@ describe('providerDetectsLanguage', () => {
 		// Whisper detects what is spoken, but translating, the room reads English, and that is
 		// the operator's choice like any other caption language.
 		expect(providerDetectsLanguage('whisper-translate')).toBe(false);
+		expect(providerDetectsLanguage('whisper-ollama')).toBe(false);
 	});
 });
 
@@ -182,7 +183,8 @@ describe('providerTakesGlossary', () => {
 			'openai-transcribe',
 			'qwen',
 			'whisper',
-			'whisper-translate'
+			'whisper-translate',
+			'whisper-ollama'
 		] as const)
 			expect(providerTakesGlossary(provider), provider).toBe(true);
 		for (const provider of ['openai', 'deepl', 'ondevice'] as const)
@@ -199,8 +201,12 @@ describe('the two Whisper tasks', () => {
 	});
 
 	it('run the same keyless local engine, and only they do', () => {
-		expect(PROVIDERS.filter(isLocalWhisper)).toEqual(['whisper', 'whisper-translate']);
-		for (const provider of ['whisper', 'whisper-translate'] as const) {
+		expect(PROVIDERS.filter(isLocalWhisper)).toEqual([
+			'whisper',
+			'whisper-translate',
+			'whisper-ollama'
+		]);
+		for (const provider of ['whisper', 'whisper-translate', 'whisper-ollama'] as const) {
 			expect(providerRequiresKey(provider)).toBe(false);
 			expect(rateText(PROVIDER_META[provider], en)).toBe(en.cost.free);
 			// Free whatever runs: two sources and an hour cost nothing.

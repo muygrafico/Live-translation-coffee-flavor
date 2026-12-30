@@ -33,7 +33,8 @@ export type { TargetLanguage } from './languages';
  *  function of the provider. `openai` and `openai-transcribe` are OpenAI's pair, split the
  *  same way: Realtime Translate and `gpt-live-transcribe`, on one key. `whisper` and
  *  `whisper-translate` are one local engine split the same way: subtitles, and translation into
- *  English. */
+ *  English. `whisper-ollama` is the same local transcription with a model on this computer
+ *  (Ollama) translating into any language. */
 export const PROVIDERS = [
 	'gemini',
 	'gemini-transcribe',
@@ -44,7 +45,8 @@ export const PROVIDERS = [
 	'qwen',
 	'ondevice',
 	'whisper',
-	'whisper-translate'
+	'whisper-translate',
+	'whisper-ollama'
 ] as const;
 export type Provider = (typeof PROVIDERS)[number];
 /** The local engine's models: Whisper's four, then Cohere Transcribe 2's two, which the Cohere
@@ -289,6 +291,8 @@ export interface StartOptions {
 	/** Realtime translation/transcription backend. */
 	provider: Provider;
 	whisperModel?: WhisperModelId;
+	/** The Ollama model that translates for `whisper-ollama`. Absent means the app's default. */
+	ollamaModel?: string;
 	/** Run Whisper on the graphics processor where there is a usable one. Absent means on. */
 	whisperGpu?: boolean;
 	/** Show the words of a sentence while it is still being spoken, from a model on this computer.
@@ -388,6 +392,13 @@ export interface OfRun {
 	run: number;
 }
 
+/** One run of Japanese speech with its reading, for furigana: `reading` is hiragana, and is
+ *  absent for runs with no kanji. Mirrors `furigana::RubySeg`. */
+export interface RubySeg {
+	base: string;
+	reading?: string;
+}
+
 /** A caption update streamed from the active translation or subtitle session. */
 export interface Caption {
 	/** Monotonic id for the current utterance of this origin; a new turn increments it.
@@ -397,6 +408,8 @@ export interface Caption {
 	text: string;
 	/** The recognised source-language text, for the operator monitor only. */
 	sourceText: string;
+	/** `sourceText` split into runs with hiragana readings, for Japanese speech. */
+	sourceRuby?: RubySeg[];
 	/** True once the turn is complete; until then it's an interim caption. */
 	final: boolean;
 	/** Which source produced it, when running both streams. */
@@ -557,6 +570,9 @@ export interface TranscriptLine {
 	id: number;
 	text: string;
 	sourceText: string;
+	/** `sourceText` split into runs with hiragana readings, for Japanese speech. Kept only while
+	 *  the readings still describe the whole line. */
+	sourceRuby?: RubySeg[];
 	origin: Origin;
 	/** Which caption language, when the session had two; absent means the first. */
 	lane?: Lane;
