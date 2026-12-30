@@ -303,7 +303,7 @@ export const fr: Messages = {
 		ollamaOffline:
 			'Ollama n’est pas lancé. Démarrez l’application Ollama ou exécutez `ollama serve`, puis choisissez Actualiser.',
 		ollamaNone:
-			'Ollama n’a aucun modèle capable de traduire. Installez-en un, par exemple `ollama pull qwen2.5:7b`, puis choisissez Actualiser.',
+			'Ollama n’a aucun modèle capable de traduire. Installez-en un, par exemple `ollama pull qwen2.5:3b`, puis choisissez Actualiser.',
 		translateLanguageHint:
 			'La langue à partir de laquelle Whisper traduit. Choisissez-la si vous la connaissez ; la détection automatique couvre les langues prises en charge.',
 		translateHint:

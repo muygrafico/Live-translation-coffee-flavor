@@ -35,12 +35,12 @@ beforeEach(() => {
 
 describe('choosing the Ollama model', () => {
 	it('lists what is installed and chooses the default when none is chosen yet', async () => {
-		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:7b'] });
+		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:3b'] });
 		const view = mount();
 		const select = view.getByRole('combobox', { name: en.whisper.ollamaModel });
-		await waitFor(() => expect(offered(select)).toEqual(['gemma3:4b', 'qwen2.5:7b']));
-		await waitFor(() => expect(get(options).ollamaModel).toBe('qwen2.5:7b'));
-		expect((select as HTMLSelectElement).value).toBe('qwen2.5:7b');
+		await waitFor(() => expect(offered(select)).toEqual(['gemma3:4b', 'qwen2.5:3b']));
+		await waitFor(() => expect(get(options).ollamaModel).toBe('qwen2.5:3b'));
+		expect((select as HTMLSelectElement).value).toBe('qwen2.5:3b');
 	});
 
 	it('takes the first model when the default is not installed', async () => {
@@ -50,7 +50,7 @@ describe('choosing the Ollama model', () => {
 	});
 
 	it('keeps a saved model that is installed, and replaces one that is gone', async () => {
-		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:7b'] });
+		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:3b'] });
 		mount({ ollamaModel: 'gemma3:4b' });
 		await waitFor(() => expect(mocks.models).toHaveBeenCalled());
 		await Promise.resolve();
@@ -58,11 +58,11 @@ describe('choosing the Ollama model', () => {
 
 		cleanup();
 		mount({ ollamaModel: 'removed:1b' });
-		await waitFor(() => expect(get(options).ollamaModel).toBe('qwen2.5:7b'));
+		await waitFor(() => expect(get(options).ollamaModel).toBe('qwen2.5:3b'));
 	});
 
 	it('puts the operator’s choice in the setup', async () => {
-		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:7b'] });
+		mocks.models.mockResolvedValue({ running: true, models: ['gemma3:4b', 'qwen2.5:3b'] });
 		const view = mount();
 		const select = view.getByRole('combobox', { name: en.whisper.ollamaModel });
 		await waitFor(() => expect(offered(select)).toHaveLength(2));
@@ -72,10 +72,10 @@ describe('choosing the Ollama model', () => {
 
 	it('says when Ollama is not running, and leaves the setup as it was', async () => {
 		mocks.models.mockResolvedValue({ running: false, models: [] });
-		const view = mount({ ollamaModel: 'qwen2.5:7b' });
+		const view = mount({ ollamaModel: 'qwen2.5:3b' });
 		await waitFor(() => view.getByText(en.whisper.ollamaOffline));
 		expect(view.getByRole('combobox', { name: en.whisper.ollamaModel })).toBeDisabled();
-		expect(get(options).ollamaModel).toBe('qwen2.5:7b');
+		expect(get(options).ollamaModel).toBe('qwen2.5:3b');
 	});
 
 	it('says when Ollama has no model that can translate', async () => {

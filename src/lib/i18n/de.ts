@@ -298,7 +298,7 @@ export const de: Messages = {
 		ollamaOffline:
 			'Ollama läuft nicht. Starten Sie die Ollama-App oder führen Sie `ollama serve` aus und wählen Sie dann Aktualisieren.',
 		ollamaNone:
-			'Ollama hat kein Modell, das übersetzen kann. Installieren Sie eines, etwa mit `ollama pull qwen2.5:7b`, und wählen Sie dann Aktualisieren.',
+			'Ollama hat kein Modell, das übersetzen kann. Installieren Sie eines, etwa mit `ollama pull qwen2.5:3b`, und wählen Sie dann Aktualisieren.',
 		translateLanguageHint:
 			'Die Sprache, aus der Whisper übersetzt. Wählen Sie sie, wenn sie bekannt ist; die automatische Erkennung umfasst die unterstützten Sprachen.',
 		translateHint:

@@ -20,7 +20,7 @@ use crate::furigana::{self, RubySeg};
 use crate::realtime::Events;
 use crate::types::{Caption, Origin, SessionState, StatusUpdate};
 
-pub const DEFAULT_MODEL: &str = "qwen2.5:7b";
+pub const DEFAULT_MODEL: &str = "qwen2.5:3b";
 pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
 /// How long Ollama keeps the model in memory after a request.
 const KEEP_ALIVE: &str = "30m";
@@ -495,14 +495,14 @@ mod tests {
     fn config(url: String) -> Config {
         Config {
             url,
-            model: "qwen2.5:7b".into(),
+            model: "qwen2.5:3b".into(),
             target: "French".into(),
         }
     }
 
     #[test]
     fn a_model_without_a_tag_means_latest() {
-        assert!(is_model("qwen2.5:7b", "qwen2.5:7b"));
+        assert!(is_model("qwen2.5:3b", "qwen2.5:3b"));
         assert!(is_model("gemma3:latest", "gemma3"));
         assert!(!is_model("gemma3:4b", "gemma3"));
     }
@@ -518,7 +518,7 @@ mod tests {
     async fn check_names_what_is_missing() {
         let up = serve(&["gemma3:latest"], &[]).await;
         let error = check(&config(up)).await.unwrap_err().to_string();
-        assert!(error.contains("ollama pull qwen2.5:7b"), "{error}");
+        assert!(error.contains("ollama pull qwen2.5:3b"), "{error}");
         let down = Config {
             url: "http://127.0.0.1:1".into(),
             ..config(String::new())
@@ -530,13 +530,13 @@ mod tests {
                 .to_string()
                 .contains("ollama serve")
         );
-        let ready = serve(&["qwen2.5:7b"], &[]).await;
+        let ready = serve(&["qwen2.5:3b"], &[]).await;
         check(&config(ready)).await.unwrap();
     }
 
     #[tokio::test]
     async fn the_original_comes_first_and_the_translation_follows_in_the_same_turn() {
-        let url = serve(&["qwen2.5:7b"], &["Bon", "jour ", "le monde"]).await;
+        let url = serve(&["qwen2.5:3b"], &["Bon", "jour ", "le monde"]).await;
         let (events, mut reports) = recorder();
         let (jobs, worker) = spawn(
             events,

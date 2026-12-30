@@ -327,7 +327,7 @@ export const en = {
 		ollamaOffline:
 			'Ollama is not running. Start the Ollama app or run `ollama serve`, then choose Refresh.',
 		ollamaNone:
-			'Ollama has no model that can translate. Install one, for example `ollama pull qwen2.5:7b`, then choose Refresh.',
+			'Ollama has no model that can translate. Install one, for example `ollama pull qwen2.5:3b`, then choose Refresh.',
 		translateLanguageHint:
 			'The language Whisper translates from. Choose it when you know it; automatic detection works across the supported languages.',
 		translateHint:

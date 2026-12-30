@@ -9,7 +9,7 @@ import { COHERE_LANGUAGES, isCohereModel, type Provider, type WhisperModelId } f
 
 /** The Ollama model a Whisper + Ollama session uses when none is chosen. Mirrors
  *  `ollama::DEFAULT_MODEL`. */
-export const OLLAMA_DEFAULT_MODEL = 'qwen2.5:7b';
+export const OLLAMA_DEFAULT_MODEL = 'qwen2.5:3b';
 
 /** Backends that produce translated captions. The built-in demo is same-language only, and
  *  Whisper translates into English only. */
